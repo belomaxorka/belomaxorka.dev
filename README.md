@@ -12,7 +12,8 @@ requests on Forgejo.
 The pages are rendered by [site-api](https://git.belomaxorka.dev/belomaxorka/site-api) (Go, `html/template`) with live
 data from Koito, Gatus, NUT, Proxmox, Wakapi, GitHub, Telegram and the [otoring](https://webring.otomir23.me) webring
 (its README has the table of sources). Everything works with JavaScript off; [htmx](https://htmx.org) refreshes the
-live units and [Alpine.js](https://alpinejs.dev) handles the interface state. No build step. The guestbook's form
+live units and [Alpine.js](https://alpinejs.dev) handles the interface state. The repository has no build step: it runs as it is, and
+CI minifies the scripts and the stylesheets of the copy it ships (`tools/build`). The guestbook's form
 asks [hCaptcha](https://www.hcaptcha.com)'s captcha, whose script comes from hcaptcha.com only once the form is touched;
 without JavaScript, the light version's form takes messages.
 
@@ -36,8 +37,8 @@ Open http://127.0.0.1:8090; site-api picks up template and content changes by it
 
 ## Deploy
 
-A push to `main` runs CI: the theme and unit checks in `tools/`, then `site-api -check` renders every page of the
-commit. Only then the site is shipped to the server.
+A push to `main` runs CI: the theme and unit checks in `tools/`, then the scripts and stylesheets are minified in a copy
+of the commit and `site-api -check` renders every page of it. Only then that copy is shipped to the server.
 
 ## License
 

@@ -26,6 +26,15 @@ jobs:
       - name: One theme switch
         run: node site/tools/check-themes.mjs site/assets/css
 
+      # What the site is shipped as: the commit's files, the scripts and stylesheets minified (tools/build). The page
+      # check below runs on this copy, so what is checked is what is served. The deploy job makes the same one.
+      - name: Minify
+        run: |
+          mkdir dist
+          git -C site archive --format=tar HEAD | tar -x -C dist
+          npm ci --ignore-scripts --no-audit --no-fund --prefix site/tools/build
+          node site/tools/build/minify.mjs dist
+
       # A unit that shows live data must say how it gets it (data-net, data-host, data-role).
       - name: Every unit is declared
         run: node site/tools/check-units.mjs site/templates
@@ -43,7 +52,7 @@ jobs:
 
       - name: Every page renders
         working-directory: site-api
-        run: go run ./cmd/site-api -check -site "$GITHUB_WORKSPACE/site"
+        run: go run ./cmd/site-api -check -site "$GITHUB_WORKSPACE/dist"
 
   deploy:
     needs: check
@@ -52,7 +61,12 @@ jobs:
       - uses: https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Pack site
-        run: git archive --format=tar -o site.tar HEAD -- . ':(exclude,glob).*' ':(exclude,glob).*/**' ':(exclude)README.md' ':(exclude)tools'
+        run: |
+          mkdir dist
+          git archive --format=tar HEAD -- . ':(exclude,glob).*' ':(exclude,glob).*/**' ':(exclude)README.md' ':(exclude)tools' | tar -x -C dist
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/build
+          node tools/build/minify.mjs dist
+          tar --owner=0 --group=0 -cf site.tar -C dist $(ls -A dist)
 
       - name: Ship to server
         env:

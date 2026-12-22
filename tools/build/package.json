@@ -1,0 +1,9 @@
+{
+  "name": "belomaxorka.dev-build",
+  "private": true,
+  "description": "What CI minifies the site's scripts and stylesheets with (minify.mjs). Not deployed.",
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
