@@ -28,12 +28,12 @@
   // Whether this rack's UPS has current at its socket: the cord in and the breaker on.
   const fed = (r) => r.mains && all.breaker;
   // The charge at now: while the rack is out of sight its battery drains (or charges) as it would in view. The UPS went
-  // on battery when the current went: its cord pulled (then charge is set already) or the breaker off (breakerAt).
+  // on battery when the current went: its cord pulled (then charge is set, but for the moment before the first save) or the breaker off (breakerAt).
   function settle(r, now) {
     if (r.charge === null) {
       if (fed(r)) return;
       r.charge = 100;
-      r.at = all.breakerAt || now;
+      r.at = all.breaker ? now : all.breakerAt || now;
     }
     const dt = Math.max(0, (now - (r.at || now)) / 1000);
     r.charge = fed(r) ? Math.min(100, r.charge + 100 / CHARGE * dt) : Math.max(0, r.charge - 100 / DRAIN * dt);
@@ -44,7 +44,8 @@
   // The UPS's real LCD and hall light (from site-api) before the battery simulation replaces them; the battery's
   // timer; whether the rack was dead at the last look (null: not looked yet). Reset by useRack for each rack.
   let lcdReal = null, lightReal = null, alarmReal = false, timer = 0, wasDead = null;
-  let testing = false; // the UPS self-test is running
+  let testing = false, testTimers = []; // the UPS self-test is running, and its steps
+  let refused = false; // the LCD says that the test was refused
 
   const ropes = new Map(); // unit key → its cable (rope, rack.js), with its SVG (view) once drawn
   let probing = null;      // the cable under the mouse (the cable tester)
@@ -65,7 +66,7 @@
   const held = (r) => hand?.of(r.key) || null;
 
   // Another rack in the room (or the page just opened): its power, counted up to now. The previous rack's battery is
-  // counted and saved, its timer stopped; the ropes are built anew from the new state.
+  // counted, its timer stopped; the ropes are built anew from the new state.
   function useRack() {
     const id = here();
     if (state && id === stateId) return;
@@ -74,12 +75,16 @@
     clearInterval(timer); timer = 0; wasDead = null;
     // The new rack's real UPS LCD and hall light are its own; keep them before the simulation replaces them.
     lcdReal = lightReal = null;
+    // What the old rack was in the middle of stays there: its self-test and the units waiting for their turn to boot.
+    testTimers.forEach(clearTimeout);
+    testTimers = [];
+    testing = refused = false;
+    queued.clear();
     for (const r of ropes.values()) r.view?.g.remove();
     ropes.clear();
     stateId = id;
     state = rackState(id);
-    settle(state, now);
-    save();
+    settle(state, now); // not saved: nobody changed anything, and saving would start the half hour anew
   }
 
   // ---------- units: inlets and light ----------
@@ -205,9 +210,9 @@
     return true;
   }
 
-  // The whole rack went dark or came on: the UPS's button or the battery (why: button, battery). The UPS's cord out of
+  // The whole rack went dark or came on: the UPS's button or the battery. The UPS's cord out of
   // the socket turns nothing off by itself: the battery still holds.
-  function dark(on, why) { document.dispatchEvent(new CustomEvent('rack:power', { detail: { on, why } })); }
+  function dark(on) { document.dispatchEvent(new CustomEvent('rack:power', { detail: { on } })); }
 
   // ---------- the UPS on battery ----------
   // While the cord is in and the battery full, the UPS's LCD shows the real data (NUT). Otherwise the simulation.
@@ -227,13 +232,20 @@
   const dying = (r) => !fed(r) && r.charge !== null && r.charge <= 0;
 
   // The neighbour racks in the hall (.nb[data-rack]) go dark when that rack is off or its battery is empty.
+  // While one of them runs down out of sight, look again in a second.
+  let watch = 0;
   function neighbours() {
     const now = Date.now();
+    let draining = false;
+    clearTimeout(watch);
     document.querySelectorAll('.hall .nb[data-rack]').forEach((nb) => {
       const r = rackState(nb.dataset.rack);
       settle(r, now);
-      nb.classList.toggle('dark', r.off || ('noups' in nb.dataset ? !fed(r) : dying(r)));
+      const isDark = r.off || ('noups' in nb.dataset ? !fed(r) : dying(r));
+      nb.classList.toggle('dark', isDark);
+      if (!isDark && !fed(r)) draining = true;
     });
+    if (draining) watch = setTimeout(neighbours, 1000);
   }
 
   // The UPS's real LCD (site-api's, from NUT) is kept before the simulation or the self-test writes on it, and put
@@ -271,7 +283,7 @@
     if (fed(state) && (state.charge === null || state.charge >= full())) {
       if (state.charge !== null) { state.charge = null; save(); }
       clearInterval(timer); timer = 0;
-      if (lcd) restoreReal(lcd);
+      if (lcd && !refused) restoreReal(lcd);
       room.dataset.light = lamp();
       upsUnit()?.classList.remove('off');
       rack?.classList.toggle('powered-off', state.off);
@@ -282,14 +294,14 @@
     room.dataset.light = fed(state) ? lamp() : 'battery';
     upsUnit()?.classList.toggle('off', isDead);
     rack?.classList.toggle('powered-off', state.off || isDead);
-    if (lcd) screen(lcd, isDead);
+    if (lcd && !refused) screen(lcd, isDead);
     neighbours();
     // The battery is empty: everything goes dark; power is back: the units boot from top to bottom. Report only a
     // change the visitor sees, not the state the page opened with.
     if (isDead !== wasDead) {
       if (isDead) powers().forEach((u) => paint(u, keyOf(u), false));
       else bootAll();
-      if (wasDead !== null && !state.off) dark(!isDead, 'battery');
+      if (wasDead !== null && !state.off) dark(!isDead);
       wasDead = isDead;
     }
   }
@@ -313,9 +325,9 @@
     let n = 0;
     state.at = Date.now();
     timer = setInterval(() => {
-      const dt = 0.5;
+      const now = Date.now(), dt = (now - state.at) / 1000; // by the clock: a background tab ticks seldom
       state.charge = fed(state) ? Math.min(full(), state.charge + 100 / CHARGE * dt) : Math.max(0, state.charge - 100 / DRAIN * dt);
-      state.at = Date.now();
+      state.at = now;
       if (++n % 4 === 0 || state.charge <= 0) save();
       if (!fed(state) && state.charge <= 0) { clearInterval(timer); timer = 0; save(); }
       battery();
@@ -336,7 +348,7 @@
       save();
       b.setAttribute('aria-pressed', String(!state.off));
       document.getElementById('rack').classList.toggle('powered-off', state.off || dead());
-      if (wasOn !== (!state.off && !dead())) dark(!wasOn, 'button');
+      if (wasOn !== (!state.off && !dead())) dark(!wasOn);
       if (state.off) {
         powers().forEach((u) => paint(u, keyOf(u), false));
         return;
@@ -386,29 +398,33 @@
   function selfTest() {
     const lcd = upsLcd();
     if (!lcd || testing) return;
+    const later = (fn, ms) => testTimers.push(setTimeout(fn, ms));
     const beep = (n) => document.dispatchEvent(new CustomEvent('rack:beep', { detail: { n } }));
     if (!fed(state) || state.off || dead() || state.charge !== null) {
       beep(3);
-      const was = [...lcd.childNodes].map((n) => n.cloneNode(true));
+      if (refused) return;
+      refused = true;
+      keepReal(lcd);
       lcd.replaceChildren(lcd.dataset.testNo || 'test: no', document.createElement('br'), Object.assign(document.createElement('span'), { className: 'd', textContent: lcd.dataset.testWhy || '' }));
-      setTimeout(() => { if (lcd.isConnected) lcd.replaceChildren(...was); runBattery(); }, 1800);
+      later(() => { refused = false; runBattery(); }, 1800);
       return;
     }
     testing = true;
     keepReal(lcd);
     beep(1);
     const steps = [100, 80, 60, 40, 60, 80, 100], tick = motion() ? 420 : 0;
-    steps.forEach((pc, i) => setTimeout(() => {
+    testTimers = [];
+    steps.forEach((pc, i) => later(() => {
       if (!lcd.isConnected) return;
       const text = document.createElement('span');
       text.append(lcd.dataset.test || 'self test', document.createElement('br'), Object.assign(document.createElement('span'), { className: 'd', textContent: pc + '%' }));
       lcd.replaceChildren(batt(pc, false), text);
     }, i * tick));
     if (motion()) [0, 1, 2].forEach((i) => {
-      setTimeout(() => { room.dataset.light = 'battery'; }, 300 + i * 500);
-      setTimeout(() => { room.dataset.light = lamp(); }, 480 + i * 500);
+      later(() => { room.dataset.light = 'battery'; }, 300 + i * 500);
+      later(() => { room.dataset.light = lamp(); }, 480 + i * 500);
     });
-    setTimeout(() => {
+    later(() => {
       testing = false;
       beep(1);
       if (lcd.isConnected) restoreReal(lcd);

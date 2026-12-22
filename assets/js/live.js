@@ -176,7 +176,7 @@
   // ---------- activity lamps and packets ----------
   const cord = (k) => cords.find((c) => c.key === k);
   // A cord's path in app.js's SVG: the group number wire, the coloured line in it is the second child.
-  const path = (c) => document.querySelectorAll('#cables > g')[c.wire]?.children[1] || null;
+  const path = (c) => (c && document.querySelectorAll('#cables > g')[c.wire]?.children[1]) || null; // none: the rack was swapped meanwhile
   const unitOf = Rack.unitOf;
   // The units that show a source's data (data-feed, rack.js): where its packets go. The server shows "site": it
   // serves the pages and keeps the state.

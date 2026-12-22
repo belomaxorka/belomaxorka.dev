@@ -5,7 +5,7 @@
 //   rack:landed   (aisle.js → all)      it has arrived; detail.dir: 1 forward, -1 back; detail.quiet: without the camera's move
 //   rack:drawing  (app.js → net.js)     the cords are being drawn; detail: { lag, step } in ms, or null
 //   rack:unit     (power.js → unit)     a unit went dark or booted; detail.key, detail.on
-//   rack:power    (power.js → all)      the whole rack went dark or came back; detail.on, detail.why
+//   rack:power    (power.js → all)      the whole rack went dark or came back; detail.on
 //   rack:plug     (power.js → all)      a power plug out or in; detail.key, detail.on
 //   rack:link     (net.js → all)        a network cord out or in; detail.key, detail.on
 //   rack:reset    (toys.js → power.js)  RESET on a unit; detail.key
@@ -210,7 +210,17 @@ window.Rack = (() => {
     layer.addEventListener('touchmove', block, { passive: false });
     layer.addEventListener('contextmenu', (e) => { if (wait || h.held) e.preventDefault(); });
     const local = (e) => { const R = room().getBoundingClientRect(); return { x: e.clientX - R.left, y: e.clientY - R.top }; };
+    // The rack was swapped with a plug in the hand: the plug stayed on the old one.
+    const gone = () => {
+      if (layer.isConnected) return false;
+      h.held = null;
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', release);
+      removeEventListener('pointercancel', release);
+      return true;
+    };
     const move = (e) => {
+      if (gone()) return;
       const d = h.held;
       if (!d || e.pointerId !== d.id) return;
       const at = local(e);
@@ -219,6 +229,7 @@ window.Rack = (() => {
       moved();
     };
     const release = (e) => {
+      if (gone()) return;
       if (h.held && e.pointerId !== h.held.id) return;
       touched?.removeEventListener('touchmove', block);
       touched = null;
@@ -254,10 +265,11 @@ window.Rack = (() => {
       const mine = (m) => m.pointerId === w.id;
       // Moved first: a scroll. Let go: a quick tap. Cancelled: the browser scrolls. Held still: taken.
       w.move = (m) => { if (mine(m) && Math.hypot(m.clientX - w.from.x, m.clientY - w.from.y) > SLOP) unwait(); };
-      w.up = (m) => { if (mine(m)) { unwait(); tap(key, was); moved(); } };
+      w.up = (m) => { if (mine(m)) { unwait(); if (layer.isConnected) { tap(key, was); moved(); } } };
       w.cancel = (m) => { if (mine(m)) unwait(); };
       w.timer = setTimeout(() => {
         unwait();
+        if (!layer.isConnected) return;
         if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(12);
         grab(key, was, at, w.id);
       }, HOLD);

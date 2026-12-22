@@ -148,6 +148,13 @@
     p.timers.push(setTimeout(() => stop(k), n * FRAME));
     show(k);
   });
+  // Another rack in the room (aisle.js): what was booting, and the BIOS left open, stayed on the old one, though the new
+  // one has units of the same names.
+  document.addEventListener('rack:swap', () => {
+    posts.forEach((p) => p.timers.forEach(clearTimeout));
+    posts.clear();
+    close();
+  });
   // htmx gives a swapped unit its class from the response on settle: the boot again after both.
   const again = () => posts.forEach((_, k) => show(k));
   document.addEventListener('htmx:afterSwap', again);

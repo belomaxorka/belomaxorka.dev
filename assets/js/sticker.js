@@ -116,6 +116,7 @@
     const s = live.get(key), src = sticker(key), R = room();
     if (!s || s.flying) return;
     const done = () => {
+      if (live.get(key) !== s) return; // done already, or another rack is in the room (rack:swap finished it)
       s.el.remove();
       live.delete(key);
       src?.classList.remove('peeled');
@@ -126,6 +127,7 @@
     const rr = R.getBoundingClientRect(), b = src.getBoundingClientRect();
     s.el.classList.remove('on-floor');
     s.el.classList.add('returning');
+    s.returning = true;
     s.x = b.left + b.width / 2 - rr.left;
     s.y = b.top + b.height / 2 - rr.top;
     s.rot = angle(src);
@@ -171,10 +173,13 @@
   document.addEventListener('rack:laidout', () => requestAnimationFrame(restore));
 
   // The rack was swapped without a reload (assets/js/aisle.js): the fallen stickers stayed in the old room. One still
-  // in the air lands where it was: back at that rack, it is on the floor.
+  // in the air lands where it was: back at that rack, it is on the floor. Saved only then (the half hour counts from a change).
   document.addEventListener('rack:swap', () => {
     const w = room()?.offsetWidth || 1, old = (all[shown] ||= {});
+    let changed = false;
     for (const [key, s] of live) {
+      if (s.flying || s.returning) changed = true;
+      if (s.returning) delete old[key]; // on its way back to its place: it is there
       if (s.flying) {
         s.flying = false;
         old[key] = { fx: s.x / w, dy: s.dy, rot: Math.max(-24, Math.min(24, s.rot % 360)) };
@@ -182,6 +187,6 @@
       s.el.remove();
     }
     live.clear();
-    keep();
+    if (changed) keep();
   });
 })();

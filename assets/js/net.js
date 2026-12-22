@@ -38,7 +38,8 @@
 
   // Every unit's place on the network, from the rack's topology (rack.js), one place for every cause. A link: the switch
   // is on and the cord is in (on a phone the cards are not drawn and count as plugged in; a guest has its host's). The
-  // internet: through the router or, without one, the uplink to the rack that feeds the row (feeds). No link: .unlinked;
+  // internet: through the router or, without one, the uplink to the rack that feeds the row (feeds; narrow, the uplink
+  // is not drawn and counts as plugged in, but that rack must run all the same). No link: .unlinked;
   // a wan unit with a link but no internet, and the rack without internet: .nonet. The router shows .nowan and .nolan.
   let feedTimer = 0;
   function sync() {
@@ -48,7 +49,7 @@
     const tor = Rack.roleOf(body, 'switch'), rtr = Rack.roleOf(body, 'router');
     const cut = (k) => has(k) && down(k);
     const switchUp = on(tor);
-    const internet = switchUp && (rtr ? on(rtr) && !cut('lan') && !cut('wan') : !has('uplink') || (!cut('uplink') && feeds(tor)));
+    const internet = switchUp && (rtr ? on(rtr) && !cut('lan') && !cut('wan') : !cut('uplink') && feeds(tor));
     const linked = (u) => switchUp && !loose.includes(Rack.keyOf(u)) && (!cards || (has(Rack.keyOf(u)) && !down(Rack.keyOf(u))));
     for (const u of Rack.units(body, '[data-net]')) {
       const host = Rack.hostOf(body, u);
