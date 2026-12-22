@@ -28,6 +28,9 @@
 }
 .hall > * { position: absolute; }
 
+/* While the page is still coming in, the floor would ride down under the growing rack: it shows with the rack's foot. */
+.room:not(:has(> .rack > .foot)) .floor { visibility: hidden; }
+
 /* The ceiling: its plane (below) has the cable trays and the yellow fibre duct, the lights hang under it. */
 .hall .ceiling { inset: 0 0 auto; height: 110px; }
 .hall .lamp {

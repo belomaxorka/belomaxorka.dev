@@ -1,7 +1,7 @@
 {{/* Monitoring is Gatus, refreshed through htmx. The LCD cycles through the summary (without JS, its first
      line); the check time shows only when Gatus has been silent for long (.Stale). */}}
 {{define "unit-monitor"}}
-<section class="u mon" style="--h:2" aria-label="{{t "mon.aria"}}" id="unit-monitor" data-key="mon" data-power data-net="wan" data-feed="gatus"
+<section class="u mon" style="--h:3" aria-label="{{t "mon.aria"}}" id="unit-monitor" data-key="mon" data-power data-net="wan" data-feed="gatus"
   hx-get="/fragments/monitor" hx-trigger="every 120s, fresh" hx-swap="outerHTML">
   <a class="pull" href="?open=monitor" data-unit="monitor" x-data="pull" @click.prevent="toggle" title="{{t "drawer.pull"}}" aria-label="{{t "drawer.pull"}}: {{t "mon.aria"}}"><i></i></a>
   <div class="face">

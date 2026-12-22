@@ -1,6 +1,9 @@
 /* Management: sections on the left, toggles on the right. */
 .mgmt .face { justify-content: space-between; }
 .mgmt .ports { gap: 6px; }
+/* The toggles are hidden until their scripts start; where there are scripts they have their place from the start, so the
+   units below do not jump when they show. */
+@media (scripting: enabled) { .mgmt .key[hidden] { display: inline-flex !important; visibility: hidden; } }
 /* Sound (assets/js/sound.js): only an icon, a speaker or a crossed-out one; the caption in title and aria-label. */
 .mgmt .snd { padding: 0 10px; min-height: 30px; font-size: 14px; }
 .mgmt .snd[aria-pressed="true"] .i-off, .mgmt .snd[aria-pressed="false"] .i-on { display: none; }

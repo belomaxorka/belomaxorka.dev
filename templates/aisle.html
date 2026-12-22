@@ -2,12 +2,12 @@
      changes without a reload. No rel="prev/next" here: the webring on the patch panel has them. */}}
 {{define "aisle"}}
 <nav class="aisle" id="aisle" aria-label="{{t "aisle.aria"}}" data-now="{{t "aisle.now"}}">
-  {{with .Rack.Prev}}<a class="step prev" href="{{.Path}}" data-step="prev"><i aria-hidden="true">‹</i><span>r{{.N}} · {{t (print "rack." .ID)}}</span></a>{{else}}<span class="step prev end" aria-hidden="true"></span>{{end}}
+  {{with .Rack.Prev}}<a class="step prev" href="{{.Path}}" aria-label="r{{.N}} · {{t (print "rack." .ID)}}" data-step="prev"><i aria-hidden="true">‹</i><span>r{{.N}} · {{t (print "rack." .ID)}}</span></a>{{else}}<span class="step prev end" aria-hidden="true"></span>{{end}}
   <ol class="signs">
     {{range .Racks}}<li><a href="{{.Path}}"{{if .Current}} aria-current="page"{{end}}{{if .Stub}} class="stub"{{end}}><b>r{{.N}}</b><span>{{t (print "rack." .ID)}}</span></a></li>
     {{end}}
   </ol>
-  {{with .Rack.Next}}<a class="step next" href="{{.Path}}" data-step="next"><span>r{{.N}} · {{t (print "rack." .ID)}}</span><i aria-hidden="true">›</i></a>{{else}}<span class="step next end" aria-hidden="true"></span>{{end}}
+  {{with .Rack.Next}}<a class="step next" href="{{.Path}}" aria-label="r{{.N}} · {{t (print "rack." .ID)}}" data-step="next"><span>r{{.N}} · {{t (print "rack." .ID)}}</span><i aria-hidden="true">›</i></a>{{else}}<span class="step next end" aria-hidden="true"></span>{{end}}
 </nav>
 {{end}}
 

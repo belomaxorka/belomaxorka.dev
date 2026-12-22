@@ -2,7 +2,7 @@
      drawing (oekaki.js). With hCaptcha's site key (.Captcha) site-api wants the captcha solved (captcha.js): without
      JS the light version takes messages. Entries show after moderation. */}}
 {{define "unit-kvm"}}
-<section class="u kvm" style="--h:5" aria-labelledby="gbh" id="unit-kvm" data-key="kvm" data-power data-net="wan" data-feed="guestbook">
+<section class="u kvm" style="--h:6" aria-labelledby="gbh" id="unit-kvm" data-key="kvm" data-power data-net="wan" data-feed="guestbook">
   {{/* Easter egg (toys.js): the Konami code or five taps on the caption open BIOS Setup. */}}
   <div class="bios" hidden role="dialog" aria-label="{{t "bios.title"}}">
     <p class="b-title">{{t "bios.title"}}</p>
@@ -35,7 +35,7 @@
         {{- if .Before}}<a href="?gbo=0#guestbook">← {{t "gb.newest"}}</a>{{end}}
         {{- with .Older}}<a class="older" href="?gbo={{.}}#guestbook">{{t "gb.older"}} →</a>{{end}}</nav>{{end}}
       <dialog class="lightbox" x-ref="dlg" @click.self="close()" @keydown.arrow-left.prevent="step(-1)" @keydown.arrow-right.prevent="step(1)" aria-label="{{t "gb.drawing_alt"}}">
-        <img x-ref="img" alt="{{t "gb.drawing_alt"}}">
+        {{/* An <img> must have a src; the drawing's comes with a click. */}}<img x-ref="img" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" alt="{{t "gb.drawing_alt"}}">
         <div class="lb-bar">
           <button type="button" class="key" @click="step(-1)" x-show="n > 1" aria-label="{{t "me.prev"}}">‹</button>
           <span class="silk" x-text="(i + 1) + ' / ' + n"></span>

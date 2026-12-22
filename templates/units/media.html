@@ -1,6 +1,6 @@
 {{/* The media server is Koito. Refreshed through htmx (/fragments/media), the LCD palette comes with it. */}}
 {{define "unit-media"}}
-<section class="u media" style="--h:2" aria-label="{{t "media.aria"}}" id="unit-media" data-key="media" data-power data-net="wan" data-feed="koito"
+<section class="u media" style="--h:3" aria-label="{{t "media.aria"}}" id="unit-media" data-key="media" data-power data-net="wan" data-feed="koito"
   hx-get="/fragments/media" hx-trigger="every 60s, fresh" hx-swap="outerHTML">
   <a class="pull" href="?open=media" data-unit="media" x-data="pull" @click.prevent="toggle" title="{{t "drawer.pull"}}" aria-label="{{t "drawer.pull"}}: {{t "media.aria"}}"><i></i></a>
   <div class="face">

@@ -7,7 +7,7 @@
 {{end}}
 
 {{define "unit-tor"}}
-<div class="u tor" style="--h:1" aria-hidden="true" data-key="tor" data-power data-role="switch"{{with index .Racks 0}} data-uplink="{{.ID}}"{{if .Stub}} data-uplink-noups{{end}}{{end}}>
+<div class="u tor" style="--h:2" aria-hidden="true" data-key="tor" data-power data-role="switch"{{with index .Racks 0}} data-uplink="{{.ID}}"{{if .Stub}} data-uplink-noups{{end}}{{end}}>
   <div class="face">
     <div class="tor-id"><span class="brand">switch</span><span class="silk">24 × 1g · 2 × sfp+</span></div>
     <div class="tor-ports">{{range $i := seq 24}}<span class="tp" data-port="{{$i}}" style="--i: {{$i}}"><i class="led"></i><i class="jack"></i></span>{{end}}</div>

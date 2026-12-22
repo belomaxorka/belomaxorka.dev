@@ -4,7 +4,7 @@
 <div class="room" id="room" data-rack="{{.Rack.ID}}" data-light="{{template "light" .}}" style="--cam:{{.Rack.N}}">
   {{template "hall" .}}
   {{template "aisle" .}}
-  <div class="rack{{if .Rack.Stub}} stub{{end}}" id="rack">
+  <main class="rack{{if .Rack.Stub}} stub{{end}}" id="rack">
     {{/* The home rack's <h1> is the name on the server; the others have only this caption. */}}
     <div class="cap">{{if eq .Rack.Path "/"}}<span>{{template "cap" .}}</span>{{else}}<h1>{{template "cap" .}}</h1>{{end}}</div>
     <div class="body" id="rack-body" data-nolink="{{t "net.lost"}}" data-nonet="{{t "net.nointernet"}}">
@@ -20,7 +20,7 @@
       {{if and .Rack.Stub (not $stubbed)}}{{template "stub" .}}{{end}}
     </div>
     <div class="foot"></div>
-  </div>
+  </main>
   <svg class="cables" id="cables" aria-hidden="true" data-uplink="{{t "cable.uplink"}}" data-uplink-r1="{{t "cable.uplink_r1"}}" data-power="{{t "cable.power"}}"></svg>
   {{/* The hall's breaker, light switch and torch (power.js, live.js): hidden until JS shows them. */}}
   <button class="breaker" type="button" hidden aria-pressed="true" aria-label="{{t "cable.breaker_aria"}}"><span class="box"><i class="handle"></i></span><span class="lbl">{{t "cable.breaker"}}</span></button>

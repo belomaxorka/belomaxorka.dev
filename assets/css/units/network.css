@@ -106,6 +106,7 @@
 @media (max-width: 560px) {
   .tor .leds, .rtr .leds, .rtr-ports .silk, .tor-id .silk { display: none; }
   .tor .face, .rtr .face { gap: 10px; }
+  .rtr .face { padding-block: 6px; } /* one slot */
   .u:is(.has-nic, [data-host]) .face { padding-left: 10px; }
   /* The ways in without jacks, a tape with a lamp: otherwise the router does not fit in one unit. */
   .rtr .uplinks { gap: 7px; margin-left: 0; padding-left: 8px; }

@@ -1,7 +1,7 @@
 {{/* The token meter: what Claude Code burned on my machines (.Tokens, reported by them to site-api over the LAN), today,
      this month and all time, and the bill it would have been at API prices (content/tokens.yaml). */}}
 {{define "unit-tokens"}}
-<section class="u tokens" style="--h:1" aria-labelledby="tokens-h" data-key="tokens" data-power data-net="lan">
+<section class="u tokens" style="--h:2" aria-labelledby="tokens-h" data-key="tokens" data-power data-net="lan">
   <div class="face">
     <span class="tape r" id="tokens-h">{{t "tok.title"}}</span>
     <div class="lcd tok-lcd{{if .Stale}} stale{{end}}" data-post="{{t "tok.post"}}">

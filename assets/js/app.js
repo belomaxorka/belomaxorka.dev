@@ -155,11 +155,14 @@
         const belt = this.$el, wall = belt.querySelector('.wall'), more = belt.parentElement.querySelector('.more');
         if (!motion() || !window.IntersectionObserver) return;
         const SPEED = 28, REST = 1800; // px a second; ms of rest after a hand let go
-        const copy = wall.cloneNode(true);
-        copy.classList.add('copy');
-        copy.setAttribute('aria-hidden', 'true');
-        copy.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; });
-        belt.append(copy);
+        let copy = null; // made when the belt first comes into sight: most of the page's elements are these buttons
+        const double = () => {
+          copy = wall.cloneNode(true);
+          copy.classList.add('copy');
+          copy.setAttribute('aria-hidden', 'true');
+          copy.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; });
+          belt.append(copy);
+        };
         belt.classList.add('run');
         let x = 0, last = 0, rest = 0, over = false, touch = false;
         const round = () => copy.offsetLeft - wall.offsetLeft; // the buttons' length with the gap after them
@@ -179,6 +182,7 @@
         const run = () => {
           cancelAnimationFrame(this.raf);
           if (!seen || more?.open) return;
+          if (!copy) double();
           x = belt.scrollLeft;
           last = performance.now();
           this.raf = requestAnimationFrame(tick);

@@ -1,7 +1,7 @@
 {{/* Management: the sections, the screen and theme toggles (hidden until Alpine
      starts). */}}
 {{define "unit-mgmt"}}
-<div class="u mgmt" style="--h:1" data-key="mgmt" data-power data-net="wan" data-vlan="mgmt">
+<div class="u mgmt" style="--h:2" data-key="mgmt" data-power data-net="wan" data-vlan="mgmt">
   <div class="face">
     <nav class="ports" aria-label="{{t "nav.aria"}}">
       {{range .Content.nav}}{{$href := or (index $.Content.links .link) .link}}<a class="key" href="{{$href}}"{{ext $href}}>{{t .name}}</a>
