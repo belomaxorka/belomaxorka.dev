@@ -19,7 +19,7 @@
   </div>
   <div class="face">
     <div class="bar"><span class="silk" id="gbh">{{t "gb.title"}}</span><span class="silk">{{t "gb.moderated"}}</span></div>
-    <div class="screen" id="guestbook" x-data="lightbox" data-nosignal="{{t "kvm.nosignal"}}" data-post="{{t "kvm.post"}}">
+    <div class="screen" id="guestbook" tabindex="0" role="region" aria-labelledby="gbh" x-data="lightbox" data-nosignal="{{t "kvm.nosignal"}}" data-post="{{t "kvm.post"}}">
       {{range .Entries}}
       <article class="e" id="gb{{.ID}}">
         <span class="m">{{or .Name (t "gb.anon")}} · #{{.ID}} · {{date .At}} · {{clock .At}}</span>

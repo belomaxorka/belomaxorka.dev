@@ -37,6 +37,10 @@
   --led-ok: #4ee483;
   --led-warn: #ffb547;
   --led-err: #ff5a4e;
+  /* The lamps' colours as text on a panel: the light theme's beige swallows them, so there most of it is ink. */
+  --ok-ink: color-mix(in srgb, var(--led-ok) calc(100% - .65 * var(--L)), var(--ink));
+  --warn-ink: color-mix(in srgb, var(--led-warn) calc(100% - .65 * var(--L)), var(--ink));
+  --err-ink: color-mix(in srgb, var(--led-err) calc(100% - .55 * var(--L)), var(--ink));
   --led-off: color-mix(in srgb, #c9c2b1 var(--L), #33363b);
   --accent: color-mix(in srgb, #7438bb var(--L), #b58cf0);
   --screw: color-mix(in srgb, #8f8b82 var(--L), #8b8f96);
@@ -61,6 +65,8 @@
   /* The sign of the rack we are at, lit: white in the dark hall, in the light one the accent. */
   --sign-on: color-mix(in srgb, #7438bb var(--L), #f1efe8);
   --sign-on-ink: color-mix(in srgb, #fbf8f1 var(--L), #15171a);
+  /* A slot, the step of the units' heights: half a rack unit. At this width a unit (1.75in to the rack's 19) is about
+     88px tall, so a switch with two rows of ports is 1U, as in life. */
   --U: 44px;
   --rail-w: 34px;
   --ear: 20px;

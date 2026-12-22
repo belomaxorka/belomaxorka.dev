@@ -4,3 +4,4 @@
 .tok-lcd > span { white-space: nowrap; }
 .tok-lcd.stale { color: var(--lcd-dim); }
 .tok-bill { white-space: nowrap; }
+@media (max-width: 560px) { .tok-bill { white-space: normal; } }

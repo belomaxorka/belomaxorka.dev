@@ -13,8 +13,12 @@
 .log li span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .log li.ev { color: var(--lcd-dim); }
 .log li.ev a { color: inherit; }
-.log li.warn { color: var(--led-warn); }
-.log li.err { color: var(--led-err); }
+/* Trouble: the screen's full ink (its background is the cover's, so a lamp's colour may not show on it) and the source
+   as a tag in the lamp's colour. */
+.log li:is(.warn, .err) { color: var(--lcd); }
+.log li:is(.warn, .err) .src { justify-self: start; padding-inline: 4px; border-radius: 2px; color: #15161a; text-shadow: none; }
+.log li.warn .src { background: var(--led-warn); }
+.log li.err .src { background: var(--led-err); }
 @media (max-width: 560px) {
   .log li { grid-template-columns: 10ch minmax(0, 1fr); }
   .log li .src { display: none; }

@@ -15,8 +15,8 @@
 .act-grid b.l4 { background: var(--lcd); box-shadow: 0 0 5px color-mix(in srgb, var(--lcd) 60%, transparent); }
 @media (prefers-reduced-motion: no-preference) { .act.posting .act-grid b { animation: act-post .5s steps(1) infinite; } }
 @keyframes act-post { 50% { background: var(--lcd); } }
-/* No internet, or the cord out: the cells go out from the newest week back, under the screen's "no internet" notice
+/* No power, no internet, or the cord out: the cells go out from the newest week back, under the screen's "no internet" notice
    (network.css), and come back the same way. The notice hides the screen's children; the cells stay for the wipe. */
 .act-grid { clip-path: inset(0 0 0 0); transition: clip-path 1.4s steps(53); }
-.act:is(.unlinked, .nonet) .act-grid { clip-path: inset(0 100% 0 0); }
+.act:is(.off, .unlinked, .nonet) .act-grid { clip-path: inset(0 100% 0 0); }
 .u.act:is(.unlinked, .nonet):not(.off, .posting) .lcd[data-nolink] * { visibility: visible; }

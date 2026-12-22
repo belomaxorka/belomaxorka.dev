@@ -15,7 +15,7 @@
      and rr show only while the row moves (aisle.css). */}}
 {{define "hall"}}
 <div class="hall" aria-hidden="true">
-  <div class="ceiling"><div class="plane">{{range seq 13}}<i class="mark" style="--k: {{.}}"></i>{{end}}</div><i class="tray"></i><i class="duct"></i><i class="lamp a"></i><i class="lamp b"></i><i class="lamp c"></i></div>
+  <div class="ceiling"><div class="plane">{{range seq 13}}<i class="mark" style="--k: {{.}}"></i>{{end}}</div><i class="lamp a"></i><i class="lamp b"></i><i class="lamp c"></i></div>
   <div class="nb ll">{{template "nb-rack" .Status.Lamps}}</div>
   <div class="nb l"{{with .Rack.Prev}} data-rack="{{.ID}}"{{if .Stub}} data-noups{{end}}{{end}}>{{template "nb-rack" .Status.Lamps}}</div>
   <div class="nb c">{{template "nb-rack" .Status.Lamps}}</div>

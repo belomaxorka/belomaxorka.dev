@@ -28,6 +28,7 @@
 .drawer.open.closing { grid-template-rows: 0fr; }
 @media (prefers-reduced-motion: reduce) { .drawer.open { transition: none; } }
 .drawer .slide {
+  --dim: color-mix(in srgb, #36332c var(--L), #8f9299); /* on the dark well, darker than on a panel */
   min-height: 0; overflow: hidden; display: grid; gap: 10px; justify-items: start;
   padding: 14px 18px; border-radius: 0 0 4px 4px;
   /* the slides on the sides and the drawer's grille bottom */

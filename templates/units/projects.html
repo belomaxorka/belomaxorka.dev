@@ -3,7 +3,7 @@
      GitHub has answered only the name and the link. */}}
 {{define "unit-projects"}}
 {{range .Projects}}
-<section class="u prj{{if .Archived}} arch{{end}}" style="--h:2" aria-labelledby="prj-{{.ID}}" data-key="prj-{{.ID}}" data-power data-net="wan" data-feed="github">
+<section class="u prj" style="--h:2" aria-labelledby="prj-{{.ID}}" data-key="prj-{{.ID}}" data-power data-net="wan" data-feed="github">
   <div class="face">
     <div class="ident">
       <span class="silk">{{.Slug}}{{if .OK}}{{with .Language}} · {{.}}{{end}}{{with .License}} · {{.}}{{end}}{{end}}</span>

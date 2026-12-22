@@ -21,7 +21,7 @@
 .ct .name { font: 600 14px/1.2 var(--f-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct .tape { justify-self: start; }
 .ct .up { text-align: right; white-space: nowrap; }
-.ct .up.off { grid-column: 4 / -1; color: var(--led-err); }
+.ct .up.off { grid-column: 4 / -1; color: var(--err-ink); }
 .ct.down .name, .ct.down .tape { opacity: .6; }
 .ct.others .face { display: flex; justify-content: center; }
 .ct.others .hand { font: 600 18px/1.1 var(--f-hand); color: var(--dim); }
@@ -45,4 +45,4 @@
 
 /* Without power (assets/js/power.js) the bars go dark with the unit. */
 .u.off .meter i { background: var(--led-off); }
-.u.off .meter b, .u.off .ct .up { color: transparent; }
+.u.off .meter b, .ct.off .up { color: transparent; }

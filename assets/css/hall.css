@@ -28,16 +28,8 @@
 }
 .hall > * { position: absolute; }
 
-/* The ceiling: a ladder cable tray, the yellow fibre duct, the lights. */
+/* The ceiling: its plane (below) has the cable trays and the yellow fibre duct, the lights hang under it. */
 .hall .ceiling { inset: 0 0 auto; height: 110px; }
-.hall .tray {
-  left: -5%; right: -5%; top: 18px; height: 16px;
-  background:
-    linear-gradient(var(--tray) 0 3px, transparent 3px calc(100% - 3px), var(--tray) 0) ,
-    repeating-linear-gradient(90deg, var(--tray) 0 3px, transparent 3px 26px);
-  opacity: .8;
-}
-.hall .duct { left: -5%; right: -5%; top: 44px; height: 9px; border-radius: 4px; background: var(--duct); opacity: .55; box-shadow: 0 2px 0 #0006; }
 .hall .lamp {
   top: 62px; width: 180px; height: 6px; border-radius: 3px; background: var(--lamp);
   opacity: calc(.9 * var(--lamp-on)); box-shadow: 0 0 24px 6px color-mix(in srgb, var(--lamp) 50%, transparent);
@@ -191,7 +183,6 @@
 /* The ceiling in perspective. The .mark lines are invisible points on the yellow duct's axis: app.js leads
    the rack's fibre into the duct by them. */
 .hall .ceiling { perspective: 420px; height: 150px; overflow: hidden; }
-.hall .tray, .hall .duct { display: none; }
 .hall .ceiling .plane {
   position: absolute; inset: 0 -60% -260%; transform: rotateX(-66deg) translateX(var(--cam-x)); transform-origin: 50% 0;
   background:

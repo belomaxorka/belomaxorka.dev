@@ -36,8 +36,8 @@
 .lightbox .lb-bar { display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 8px; }
 
 .gb-status { margin: 0; font-size: 14px; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--edge); }
-.gb-status.ok { color: var(--led-ok); }
-.gb-status.err { color: var(--led-err); }
+.gb-status.ok { color: var(--ok-ink); }
+.gb-status.err { color: var(--err-ink); }
 
 .kb { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: start; position: relative; }
 .kb .fields { display: grid; gap: 6px; min-width: 0; }
@@ -53,7 +53,7 @@
    until it or one of its notes is there. */
 .kb .captcha { grid-column: 1 / -1; display: grid; gap: 6px; justify-items: start; }
 @media (scripting: enabled) { .kb .captcha:not(:has(iframe, .note:not([hidden]))) { display: none; } }
-.kb .captcha .note, .kb .captcha noscript { margin: 0; font-size: 13px; color: var(--led-err); }
+.kb .captcha .note, .kb .captcha noscript { margin: 0; font-size: 13px; color: var(--err-ink); }
 .kb .captcha a { color: inherit; }
 .kb .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
@@ -78,7 +78,7 @@
 .pad .size { gap: 8px; }
 .pad .size input { width: 110px; accent-color: var(--accent); }
 .pad .size .dot { flex: none; border-radius: 50%; max-width: 40px; max-height: 40px; box-shadow: 0 0 0 1px var(--edge); }
-.pad .pad-warn { flex-basis: 100%; margin: 0; text-align: center; font-size: 13px; color: var(--led-warn); }
+.pad .pad-warn { flex-basis: 100%; margin: 0; text-align: center; font-size: 13px; color: var(--warn-ink); }
 
 /* Full screen: the canvas as large as fits, the tools under it. The page does not scroll while it is open. */
 .pad.full {
