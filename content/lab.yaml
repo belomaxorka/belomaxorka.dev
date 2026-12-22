@@ -1,6 +1,11 @@
-# The /lab rack: which Proxmox guests are shown by name (a unit each). The others on the same host (friends' projects
-# among them) only as a number; their names never reach the site.
-#   tag   - every guest with this tag in Proxmox (set in Proxmox: Options -> Tags);
-#   vmids - and these IDs too, without the tag.
-tag: belomaxorka-dev
-vmids: []
+# The /lab rack: which Proxmox guests are shown by name (a unit each), by their ids and nothing else: a new container
+# is not on the site until its id is here. The others on the same host (friends' projects among them) only as a
+# number; their names never reach the site.
+vmids:
+  - 112 # site-api
+  - 114 # git
+  - 115 # ci
+  - 118 # vault
+  - 119 # apps
+  - 120 # uplinks
+  - 126 # nextcloud
