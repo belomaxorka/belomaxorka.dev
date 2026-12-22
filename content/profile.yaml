@@ -27,8 +27,8 @@ tapes:
     - {mbti: true, color: r}
     - {text: ru · en}
   - - {t: me.fullstack, color: b}
-    - {text: laravel, color: b}
-    - {text: vue · react, color: b}
-  - - {t: me.devops}
-    - {t: me.network}
-    - {t: me.homelab}
+    - {t: me.devops, color: b}
+    - {t: me.opensource, color: b}
+  - - {text: php · go · python}
+    - {text: typescript · vue · react}
+    - {text: linux · docker · ci/cd}

@@ -1,7 +1,7 @@
 {{/* The server with my name: avatars from Telegram (.Photos), the age, the tapes from content/profile.yaml. The photo is
      the unit's screen: it shows the boot (data-post) and a lost link (app.js, wire). */}}
 {{define "unit-server"}}
-<section class="u srv" style="--h:4" aria-labelledby="who" data-key="srv" data-power data-net="wan" data-feed="site telegram">
+<section class="u srv" style="--h:7" aria-labelledby="who" data-key="srv" data-power data-net="wan" data-feed="site telegram">
   <div class="face">
     {{with .Photos}}{{$n := len .}}
     {{/* The photo remote: keys, a counter and a lamp per photo (at most 12); without JS the strip swipes. */}}
@@ -32,7 +32,7 @@
         {{end}}
       </div>
       {{end}}
-      <p class="intro">{{th "me.intro"}}</p>
+      <p class="intro">{{th "me.intro"}} {{t "me.rack"}}</p>
     </div>
     <div class="status-col" x-data="keyring">
       <div class="leds silk"><span><i class="led pwr"></i>pwr</span><span><i class="led hdd"></i>hdd</span><span><i class="led net"></i>net</span><span><i class="led uid"></i><button class="uid" type="button" hidden aria-pressed="false" title="{{t "srv.uid"}}">uid</button></span><button class="rst" type="button" hidden aria-label="{{t "srv.reset"}}" title="{{t "srv.reset"}}"></button></div>
