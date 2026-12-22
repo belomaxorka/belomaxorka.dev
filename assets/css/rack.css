@@ -1,4 +1,5 @@
-/* The rack: the top, the rails with their holes (three per unit) and numbers, the units with ears and screws. */
+/* The rack: the top, the rails with their holes and numbers, the units with ears and screws. Heights go by slots
+   (--U, half a rack unit: tokens.css), the numbers by whole units (app.js, snap), each under the line where it starts. */
 .rack { position: relative; max-width: 1000px; margin: 0 auto; }
 .cap {
   height: 26px; border-radius: 6px 6px 0 0;
@@ -7,6 +8,7 @@
   font: 500 10px/1 var(--f-silk); letter-spacing: .16em; text-transform: uppercase; color: var(--num);
   box-shadow: inset 0 -1px 0 var(--edge);
 }
+.cap h1 { font: inherit; margin: 0; }
 .body {
   position: relative; padding: 0 var(--rail-w);
   background: linear-gradient(90deg, var(--void), color-mix(in srgb, var(--void) 70%, var(--rail)) 50%, var(--void));
@@ -29,6 +31,7 @@
   font: 500 9px/1 var(--f-silk); color: var(--num); transform: translateY(-50%);
   font-variant-numeric: tabular-nums;
 }
+.rail .n::before { content: ""; position: absolute; left: 3px; right: 3px; top: calc(var(--U) * -1 + 50%); height: 1px; background: var(--num); opacity: .35; }
 .rail.l .n { left: 0; }
 .rail.r .n { right: 0; }
 .foot {
@@ -61,8 +64,6 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
 }
 .u.blank .face, .u.blank::before, .u.blank::after { background: transparent; box-shadow: none; }
-.free .face { justify-content: center; }
-.free .hand { font: 600 20px/1.1 var(--f-hand); color: var(--dim); }
 @media (max-width: 560px) {
   .face { padding-inline: 10px; }
   .rail .n { font-size: 7.5px; }

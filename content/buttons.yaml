@@ -1,4 +1,4 @@
-# 88x31 buttons: two strips on the site, in the order given here.
+# 88x31 buttons: mine, and two belts on the site, people and sites, in the order given here.
 # To add a button: put the picture into assets/88x31/ and add three lines.
 #   title: the hint and the alt; image: the file in assets/88x31/; link: where it leads (without link it is not a link).
 
@@ -184,9 +184,6 @@ people:
     link: https://inu.vesperlinux.org/
 
 sites:
-  - title: Senko Digital
-    image: senko-digital.png
-    link: https://senko.digital/
   - title: Proxmox VE
     image: proxmox.gif
     link: https://www.proxmox.com/

@@ -1,4 +1,4 @@
-{{/* 88x31 buttons: two strips, people and sites. The list is content/buttons.yaml, the pictures assets/88x31/. */}}
+{{/* 88x31 buttons: mine, then two belts in one line each, people and sites (app.js, belt: they run by themselves). The list is content/buttons.yaml, the pictures assets/88x31/. */}}
 {{define "unit-buttons"}}
 <section class="u stick mine" style="--h:3" aria-labelledby="btn-mine">
   <div class="face">
@@ -14,21 +14,23 @@
     </div>
   </div>
 </section>
-<section class="u stick" style="--h:2" aria-labelledby="btn-people">
+<section class="u stick strip" style="--h:1" aria-labelledby="btn-people">
   <div class="face">
     <span class="tape b" id="btn-people">{{t "btn.people"}}</span>
-    <div class="wall">{{range .Content.buttons.people}}{{template "b88" .}}{{end}}{{template "b88-more" (len .Content.buttons.people)}}</div>
+    <div class="belt" x-data="belt"><div class="wall">{{range .Content.buttons.people}}{{template "b88" .}}{{end}}</div></div>
+    {{template "b88-more" (len .Content.buttons.people)}}
   </div>
 </section>
-<section class="u stick" style="--h:3" aria-labelledby="btn-sites">
+<section class="u stick strip" style="--h:1" aria-labelledby="btn-sites">
   <div class="face">
     <span class="tape" id="btn-sites">{{t "btn.sites"}}</span>
-    <div class="wall">{{range .Content.buttons.sites}}{{template "b88" .}}{{end}}{{template "b88-more" (len .Content.buttons.sites)}}</div>
+    <div class="belt" x-data="belt"><div class="wall">{{range .Content.buttons.sites}}{{template "b88" .}}{{end}}</div></div>
+    {{template "b88-more" (len .Content.buttons.sites)}}
   </div>
 </section>
 {{end}}
 
-{{/* "Show all" on a narrow screen: a <details> without content works as a toggle, CSS reads [open]. */}}
+{{/* "Show all", the belt laid out as a wall: a <details> without content works as a toggle, CSS reads [open]. */}}
 {{define "b88-more"}}<details class="more"><summary class="key"><span class="m-all">{{t "btn.show_all" .}}</span><span class="m-less">{{t "btn.show_less"}}</span>{{template "icon" "more"}}</summary></details>{{end}}
 
 {{define "b88"}}{{if .link}}<a class="b88" href="{{.link}}"{{ext .link}} title="{{.title}}">{{else}}<span class="b88" title="{{.title}}">{{end}}<img src="{{asset (printf "88x31/%s" .image)}}" width="88" height="31" alt="{{.title}}" loading="lazy" decoding="async">{{if .link}}</a>{{else}}</span>{{end}}

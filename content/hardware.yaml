@@ -1,3 +1,0 @@
-# The UPS's name on its unit (NUT's driver only reports "1000").
-ups:
-  label: cbr 1000 va

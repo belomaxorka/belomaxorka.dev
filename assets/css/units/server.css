@@ -1,4 +1,4 @@
-/* The server with my name: a photo, a nameplate, tapes with facts, an LCD with lines taking turns. */
+/* The server with my name: a photo, a nameplate, tapes with facts, the lamps, the public keys. */
 .srv .face { align-items: stretch; gap: 14px 20px; padding-block: 14px; }
 .photo {
   width: 112px; align-self: flex-start; aspect-ratio: 1; max-width: 100%; flex: none; border-radius: 4px; position: relative; overflow: hidden;
@@ -48,12 +48,11 @@
 .status-col { flex: 0 1 230px; display: grid; gap: 8px; align-content: start; min-width: 0; }
 /* Narrower than 940px (the album, the name's column and this one no longer share the row: the face loses 174px to
    the ears, its padding and the card and supply insets) the status column wraps under the intro: it takes the whole
-   row then, the screen and the lamps first and the stickers side by side, as many as fit, instead of a 230px strip
+   row then, the lamps first and the stickers side by side, as many as fit, instead of a 230px strip
    with a blank right side. */
 @media (max-width: 939px) and (min-width: 561px) {
   .status-col { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; }
-  .status-col > .lcd, .status-col > .leds { flex: 1 1 100%; }
-  .status-col .lcd.two { max-width: 420px; }
+  .status-col > .leds { flex: 1 1 100%; }
 }
 .lcd.two { font-size: 22px; }
 /* Avatars from Telegram: a square that swipes (scroll-snap); with JS a remote under it with keys, a counter
@@ -74,7 +73,7 @@
 .gal-leds { grid-column: 1 / -1; display: flex; justify-content: center; gap: 7px; padding-top: 1px; }
 .gal-leds .led { width: 6px; height: 6px; }
 @media (prefers-reduced-motion: no-preference) { .gal-leds .led { transition: background-color .2s, box-shadow .2s; } }
-/* A phone: the name and the words about me first, the photos and the LCD under them. */
+/* A phone: the name and the words about me first, the photos and the lamps under them. */
 @media (max-width: 560px) {
   .ident { order: -1; }
   .photo { width: 84px; }
@@ -82,9 +81,9 @@
   .gal-leds { gap: 5px; }
 }
 
-/* Favourite colours on the LCD: squares framed in the screen's colour. */
-.lcd .swatches { display: inline-flex; gap: 6px; vertical-align: middle; padding-top: 3px; }
-.lcd .swatches i { width: 18px; height: 18px; border-radius: 2px; background: var(--c); box-shadow: 0 0 0 1.5px var(--lcd), 0 0 6px color-mix(in srgb, var(--lcd) 40%, transparent); }
+/* The photo is the unit's screen: booting it shows the POST (toys.css), without a link the notice (network.css). */
+.photo.post::after { font: 400 18px/1.15 var(--f-lcd); letter-spacing: .04em; padding: 10px; background-color: var(--lcd-bg); }
+
 /* The asset tag sticker: a white label with a barcode, the PGP key's fingerprint printed on it. */
 .asset-tag {
   display: grid; gap: 3px; justify-self: start; max-width: 100%; padding: 5px 8px 6px; border-radius: 2px;

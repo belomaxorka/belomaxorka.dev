@@ -1,11 +1,12 @@
-{{/* The server with my name: avatars from Telegram (.Photos), the age, the tapes from content/profile.yaml. */}}
+{{/* The server with my name: avatars from Telegram (.Photos), the age, the tapes from content/profile.yaml. The photo is
+     the unit's screen: it shows the boot (data-post) and a lost link (app.js, wire). */}}
 {{define "unit-server"}}
 <section class="u srv" style="--h:4" aria-labelledby="who" data-key="srv" data-power data-net="wan" data-feed="site telegram">
   <div class="face">
     {{with .Photos}}{{$n := len .}}
     {{/* The photo remote: keys, a counter and a lamp per photo (at most 12); without JS the strip swipes. */}}
     <div class="album" x-data="gallery({{$n}})" role="region" aria-roledescription="carousel" aria-label="{{t "me.photos"}}">
-      <div class="photo gallery">
+      <div class="photo gallery" data-post="{{t "srv.post"}}">
         <div class="slides" x-ref="slides" tabindex="0" @scroll.debounce.80ms="sync()">
           {{range .}}<img src="{{.Src}}"{{if ne .Small .Src}} srcset="{{.Small}} 320w, {{.Src}} 640w" sizes="(max-width: 560px) 128px, 176px"{{end}} alt="{{t "me.avatar_n" .N $n}}" width="640" height="640" decoding="async"{{if gt .N 1}} loading="lazy"{{end}}>{{end}}
         </div>
@@ -20,7 +21,7 @@
       {{end}}
     </div>
     {{else}}
-    <div class="photo" role="img" aria-label="{{t "me.photo"}}"><span>photo</span></div>
+    <div class="photo" role="img" aria-label="{{t "me.photo"}}" data-post="{{t "srv.post"}}"><span>photo</span></div>
     {{end}}
     <div class="ident">
       <h1 class="name" id="who"><span class="glint">belomaxorka<i aria-hidden="true"></i></span><small>{{t "me.sub"}}</small></h1>
@@ -34,16 +35,6 @@
       <p class="intro">{{th "me.intro"}}</p>
     </div>
     <div class="status-col" x-data="keyring">
-      <div class="lcd two" x-data="cycle(3200)" data-post="{{t "srv.post"}}">
-        <ul class="msgs">
-          <li class="on">{{t "lcd.hello"}}<br><span class="d">{{if eq .DaysToBirthday 0}}{{t "lcd.bday_today"}}{{else if gt .DaysToBirthday 0}}{{t "lcd.bday_in" .DaysToBirthday (tn "days" .DaysToBirthday)}}{{else}}{{t "lcd.web2"}}{{end}}</span></li>
-          <li>{{t "lcd.web"}}<br><span class="d">{{t "lcd.web2"}}</span></li>
-          {{with .Data.mbti}}<li>{{.}}<br><span class="d">{{t "lcd.mbti2"}}</span></li>{{end}}
-          <li>{{t "lcd.lab"}}<br><span class="d">{{t "lcd.lab2"}}</span></li>
-          {{with .Data.colors}}<li>{{t "lcd.colors"}}<br><span class="swatches">{{range .}}<i style="--c: {{.}}" title="{{.}}"></i>{{end}}</span></li>{{end}}
-          {{with .Data.pgp}}<li>{{t "lcd.pgp"}}<br><span class="d">{{tail 9 .}}</span></li>{{end}}
-        </ul>
-      </div>
       <div class="leds silk"><span><i class="led pwr"></i>pwr</span><span><i class="led hdd"></i>hdd</span><span><i class="led net"></i>net</span><span><i class="led uid"></i><button class="uid" type="button" hidden aria-pressed="false" title="{{t "srv.uid"}}">uid</button></span><button class="rst" type="button" hidden aria-label="{{t "srv.reset"}}" title="{{t "srv.reset"}}"></button></div>
       {{/* A phone folds the stickers below into this one (server.css, app.js keyring); without JS they stay out. */}}
       {{if or .Data.pgp .Data.age .Data.keys}}<button class="asset-tag keys-btn" type="button" @click="toggle()" aria-expanded="false"><span class="silk">{{t "me.keys"}}</span><span class="keys-list">{{$sep := ""}}{{if .Data.pgp}}pgp{{$sep = " · "}}{{end}}{{if .Data.age}}{{$sep}}age{{$sep = " · "}}{{end}}{{if .Data.keys}}{{$sep}}ssh{{end}}<i aria-hidden="true">▾</i></span></button>{{end}}

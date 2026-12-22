@@ -136,20 +136,20 @@
   </div>
 </div>
 <script>
-// The captions from i18n/en.json; the LCD has the site's name and who I am, the sticker "do not turn off".
+// The captions the page has too are from i18n/en.json, the rest are here; the LCD has the site's name and who I am, the sticker "do not turn off".
 (async () => {
   const t = await (await fetch('/i18n/en.json')).json();
   const $ = (s) => document.getElementById(s);
-  $('exit').textContent = t['hall.exit'];
+  $('exit').textContent = 'exit';
   $('cap').textContent = t['rack.cap'];
   $('ring').textContent = t['ring.panel'];
   $('prev').textContent = '← ' + t['ring.prev'];
   $('next').textContent = t['ring.next'] + ' →';
   $('big').textContent = 'belomaxorka.dev';
-  $('line').textContent = t['lcd.hello'];
+  $('line').textContent = "hi~ i'm roman";
   $('d').textContent = t['me.sub'];
   $('status').textContent = t['nav.status'];
-  $('note').innerHTML = t['note.dont'];
+  $('note').innerHTML = "don't turn it off!<br>the site lives here";
   $('lamps').innerHTML = Array.from({ length: 14 }, () => '<i class="led"></i>').join('');
   for (const side of ['l', 'r']) {
     $('rail-' + side).innerHTML = Array.from({ length: 8 }, (_, i) => `<span class="n" style="top:calc(var(--U) * ${i + .5})">${42 - i}</span>`).join('');

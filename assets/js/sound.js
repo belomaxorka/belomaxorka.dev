@@ -132,7 +132,7 @@
     else if (t.closest('.ups .pwr')) { click(700, { vol: 0.5, dur: 0.05 }); tone(1500, 0.06, { vol: 0.03, at: 0.08 }); }
     else if (t.closest('.ups .utest, .srv button.uid, .bios button')) click(3200, { vol: 0.22, dur: 0.02 });
     else if (t.closest('.srv .rst')) click(4200, { vol: 0.18, dur: 0.015, q: 8 });
-    else if (t.closest('.key, .port, .bay, .pull')) click(2200, { vol: 0.18, dur: 0.02 });
+    else if (t.closest('.key, .port, .pull')) click(2200, { vol: 0.18, dur: 0.02 });
   }, true);
   // Power plugs: a heavy click; the UPS's cord, heavier still; RJ45, ringing plastic with a latch.
   document.addEventListener('rack:plug', (e) => {

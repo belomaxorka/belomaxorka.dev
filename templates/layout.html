@@ -13,7 +13,7 @@
 {{- $home := eq .Rack.Path "/"}}
 {{- /* The page's title is meta.title.<rack> in sentence case; the signs keep their lowercase rack.<rack>. */ -}}
 {{- $title := t (print "meta.title." .Rack.ID)}}
-{{- $desc := t "meta.desc"}}
+{{- $desc := t "meta.desc"}}{{if not $home}}{{$desc = t (print "meta.desc." .Rack.ID)}}{{end}}
 {{- $url := print .URL .Rack.Path}}
 <title>{{$title}}</title>
 <meta name="description" content="{{$desc}}">

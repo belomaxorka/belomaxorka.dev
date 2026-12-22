@@ -31,7 +31,7 @@
 {{- if and $.Rack.Stub (eq . "ups")}}{{template "lite-stub" $}}{{$stubbed = true}}{{end}}
 {{- with lite . $}}
 <tr><td bgcolor="#2b2e34">{{.}}</td></tr>
-{{- else}}{{if not (or (eq . "brush") (eq . "tor") (eq . "blank") (has (print "lite-" .)))}}
+{{- else}}{{if not (or (eq . "brush") (eq . "tor") (has (print "lite-" .)))}}
 <tr><td bgcolor="#2b2e34"><font face="Verdana,Arial,Helvetica,sans-serif" size="1" color="#9aa0a8">{{.}} · {{t "lite.only_full"}}</font></td></tr>
 {{- end}}
 {{- end}}
@@ -73,7 +73,7 @@ best viewed with any browser</font></td></tr>
 {{with .Ring}}{{template "f"}}<a href="{{.PrevURL}}">← {{or .PrevName (t "ring.prev")}}</a> · <a href="{{.Home}}">otoring</a> · <a href="{{.RandomURL}}">{{t "ring.random"}}</a> · <a href="{{.NextURL}}">{{or .NextName (t "ring.next")}} →</a>{{template "f-end"}}{{end}}{{end}}
 
 {{/* The router: the ways into the site (content/uplinks.yaml); a lamp is the Gatus check named in check. */}}
-{{define "lite-router"}}{{template "lite-silk" (print "opnsense · " (t "net.router") " · " (t "lite.uplinks"))}}
+{{define "lite-router"}}{{template "lite-silk" (print "router · " (t "net.router") " · " (t "lite.uplinks"))}}
 <table border="0" cellspacing="0" cellpadding="2">
 {{range .Content.uplinks}}{{$u := .}}{{$st := "off"}}{{range $.Status.Lamps}}{{if eq .Name $u.check}}{{$st = .State}}{{end}}{{end}}<tr><td valign="top">{{if .check}}{{template "lite-led" $st}}{{end}}</td><td valign="top">{{template "f"}}<b>{{.name}}</b>{{template "f-end"}}</td><td valign="top">{{template "f"}}<a href="{{.url}}">{{.url}}</a>{{if eq .id "lite"}} <font color="#ffc53d">← {{t "lite.here"}}</font>{{end}}{{template "f-end"}}<br><font face="Verdana,Arial,Helvetica,sans-serif" size="1" color="#9aa0a8">{{.note}}</font></td></tr>
 {{end}}</table>{{end}}
@@ -82,7 +82,7 @@ best viewed with any browser</font></td></tr>
 {{define "lite-mgmt"}}{{template "lite-silk" (t "nav.aria")}}
 {{template "f"}}{{$sep := ""}}{{range .Content.nav}}{{$sep}}[<a href="{{or (index $.Content.links .link) .link}}">{{t .name}}</a>]{{$sep = " "}}{{end}}{{template "f-end"}}{{end}}
 
-{{/* The server with my name: a photo, who I am, the LCD, the PGP fingerprint. */}}
+{{/* The server with my name: a photo, who I am, the public keys. */}}
 {{define "lite-server"}}{{with .Profile}}
 <table border="0" cellspacing="0" cellpadding="0" width="100%"><tr>
 {{with .Photos}}<td valign="top" width="170"><img src="{{(index . 0).Small}}" width="160" height="160" alt="{{t "me.avatar"}}" border="0"></td>{{end}}
@@ -91,12 +91,7 @@ best viewed with any browser</font></td></tr>
 <font face="Verdana,Arial,Helvetica,sans-serif" size="1" color="#9aa0a8">{{t "me.sub"}}</font><br><br>
 {{$p := .}}{{range .Data.tapes}}{{range .}}{{$c := or .color ""}}<font face="Verdana,Arial,Helvetica,sans-serif" size="1" color="{{if eq $c "r"}}#ff7a6b{{else if eq $c "b"}}#8ab4ff{{else}}#f1efe8{{end}}"><b>[{{if .age}}{{$p.Age}} {{tn "years" $p.Age}}{{else if .mbti}}{{$p.Data.mbti}}{{else if .t}}{{t .t}}{{else}}{{.text}}{{end}}]</b></font> {{end}}<br>{{end}}
 <br>{{template "f"}}{{th "me.intro"}}{{template "f-end"}}<br><br>
-{{template "lite-lcd-open"}}{{t "lcd.hello"}} · {{if eq .DaysToBirthday 0}}{{t "lcd.bday_today"}}{{else if gt .DaysToBirthday 0}}{{t "lcd.bday_in" .DaysToBirthday (tn "days" .DaysToBirthday)}}{{else}}{{t "lcd.web2"}}{{end}}<br>
-{{t "lcd.web"}} · {{t "lcd.web2"}}<br>
-{{t "lcd.lab"}} · {{t "lcd.lab2"}}<br>
-{{with .Data.mbti}}{{.}} · {{t "lcd.mbti2"}}{{end}}{{template "lite-lcd-close"}}
-{{template "f"}}{{with .Data.colors}}<br>{{t "lcd.colors"}}: {{range .}}<font color="{{.}}">■</font> {{end}}{{end}}
-{{with .Data.pgp}}<br>pgp · {{t "me.pgp"}}:<br><tt>{{.}}</tt>{{end}}{{with .Data.age}}<br>age · {{t "me.age"}}:<br><tt>{{.}}</tt>{{end}}{{with .Data.keys}}<br>ssh · <a href="{{.}}">{{t "me.ssh"}}</a>:<br><tt>curl -fsSL {{.}} &gt;&gt; ~/.ssh/authorized_keys</tt>{{end}}{{template "f-end"}}
+{{template "f"}}{{with .Data.pgp}}pgp · {{t "me.pgp"}}:<br><tt>{{.}}</tt>{{end}}{{with .Data.age}}<br>age · {{t "me.age"}}:<br><tt>{{.}}</tt>{{end}}{{with .Data.keys}}<br>ssh · <a href="{{.}}">{{t "me.ssh"}}</a>:<br><tt>curl -fsSL {{.}} &gt;&gt; ~/.ssh/authorized_keys</tt>{{end}}{{template "f-end"}}
 </td></tr></table>{{end}}{{end}}
 
 {{/* The media server is Koito: what is playing. */}}
@@ -163,7 +158,7 @@ best viewed with any browser</font></td></tr>
 {{define "lite-b88"}}{{if .link}}<a href="{{.link}}">{{end}}<img src="{{asset (printf "88x31/%s" .image)}}" width="88" height="31" alt="{{.title}}" border="0">{{if .link}}</a>{{end}} {{end}}
 
 {{/* The UPS is the footer: charge, load, the counter, the sources. */}}
-{{define "lite-ups"}}{{template "lite-silk" (print (t "ups.label") " · " .Content.hardware.ups.label)}}{{with .UPS}}
+{{define "lite-ups"}}{{template "lite-silk" (t "ups.label")}}{{with .UPS}}
 {{template "lite-lcd-open"}}{{if .OK}}{{if .OnBattery}}{{t "ups.battery"}}{{else}}{{t "ups.mains"}}{{end}} · {{.Charge}}% · {{t "ups.load" .Load}} · {{t "ups.runtime" .RuntimeMin}}{{else}}{{t "ups.online"}} · {{t "ups.nodata"}}{{end}}{{template "lite-lcd-close"}}{{end}}
 <br><font face="Verdana,Arial,Helvetica,sans-serif" size="1" color="#9aa0a8"><b>hosted on <a href="{{.Content.links.infra}}/">belomaxorka infrastructure</a></b>{{if ge .Online 0}} · {{t "ups.days_online" .Online (tn "days" .Online)}}{{end}}{{with .Visits}}{{if .OK}} · {{t "visits" (num .Views) (num .Visitors)}}{{end}}{{end}}<br>
 {{t "ups.updated" (date .Updated)}} · {{t "ups.sources"}} <a href="{{.Content.links.source}}">{{t "ups.site"}}</a>, <a href="{{.Content.links.api}}">site-api</a></font>{{end}}

@@ -63,7 +63,7 @@
 .sfp-port { display: grid; justify-items: center; gap: 1px; }
 .sfp { width: 26px; height: 14px; border-radius: 1px; background: var(--hole); box-shadow: inset 0 0 0 2px #2a2d32; flex: none; }
 .tor .leds, .rtr .leds { display: grid; gap: 4px; }
-.rtr .leds { grid-auto-flow: column; column-gap: 10px; } /* pwr, wan, lan: a row, so the router stays 1U */
+.rtr .leds { grid-auto-flow: column; column-gap: 10px; } /* pwr, wan, lan: a row, so the router stays one slot */
 @media (max-width: 760px) { .tp:nth-child(n + 9) { display: none; } .tor-sfp { display: none; } }
 
 /* ---------- router ---------- */
@@ -106,6 +106,7 @@
 @media (max-width: 560px) {
   .tor .leds, .rtr .leds, .rtr-ports .silk, .tor-id .silk { display: none; }
   .tor .face, .rtr .face { gap: 10px; }
+  .u:is(.has-nic, [data-host]) .face { padding-left: 10px; }
   /* The ways in without jacks, a tape with a lamp: otherwise the router does not fit in one unit. */
   .rtr .uplinks { gap: 7px; margin-left: 0; padding-left: 8px; }
   .rtr .port.up .jack { display: none; }
@@ -116,21 +117,22 @@
    net.js marks every unit on the network: .unlinked (no link: "link lost", "no internet") or .nonet (a link
    but no internet). The data stays in the markup, hidden; without power a unit says "no signal" (power.css), booting
    it shows its boot first (toys.css). */
-.u:is(.unlinked, .nonet):not(.off, .posting) :is(.lcd, .screen)[data-nolink] { position: relative; }
-.u:is(.unlinked, .nonet):not(.off, .posting) :is(.lcd, .screen)[data-nolink] * { visibility: hidden; }
+.u:is(.unlinked, .nonet):not(.off, .posting) :is(.lcd, .screen, .photo)[data-nolink] { position: relative; }
+.u:is(.unlinked, .nonet):not(.off, .posting) :is(.lcd, .screen, .photo)[data-nolink] * { visibility: hidden; }
 .u:is(.unlinked, .nonet):not(.off, .posting) .lcd[data-nolink] { color: transparent; text-shadow: none; }
 /* The notice over the screen, not in the flow: otherwise the screen grows, the units below move and the cables stay. */
-.u:is(.unlinked, .nonet):not(.off, .posting) :is(.lcd, .screen)[data-nolink]::after {
+.u:is(.unlinked, .nonet):not(.off, .posting) :is(.lcd, .screen, .photo)[data-nolink]::after {
   content: attr(data-nonet); position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
   white-space: pre-line; font: 400 20px/1.05 var(--f-lcd); letter-spacing: .06em;
   color: var(--lcd); text-shadow: 0 0 6px color-mix(in srgb, var(--lcd) 45%, transparent);
 }
 /* Without a link: two lines; a unit on the rack's network only (no data-nonet): one. */
-.u.unlinked:not(.off, .posting) :is(.lcd, .screen)[data-nolink]::after { content: attr(data-nolink) "\A" attr(data-nonet); }
-.u.unlinked:not(.off, .posting) :is(.lcd, .screen)[data-nolink]:not([data-nonet])::after { content: attr(data-nolink); }
+.u.unlinked:not(.off, .posting) :is(.lcd, .screen, .photo)[data-nolink]::after { content: attr(data-nolink) "\A" attr(data-nonet); }
+.u.unlinked:not(.off, .posting) :is(.lcd, .screen, .photo)[data-nolink]:not([data-nonet])::after { content: attr(data-nolink); }
+.u:is(.unlinked, .nonet):not(.off, .posting) .photo[data-nolink] { background: var(--lcd-bg); }
 .u:is(.unlinked, .nonet):not(.off, .posting) .screen[data-nolink]::after { color: var(--crt-dim); text-shadow: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .u:is(.unlinked, .nonet):not(.off, .posting) :is(.lcd, .screen)[data-nolink]::after { animation: nolink 1.6s steps(2, jump-none) infinite; }
+  .u:is(.unlinked, .nonet):not(.off, .posting) :is(.lcd, .screen, .photo)[data-nolink]::after { animation: nolink 1.6s steps(2, jump-none) infinite; }
 }
 @keyframes nolink { 50% { opacity: .35; } }
 /* Live data (data-live) goes dark offline: lamps and bars off, texts gone, the picture's tray empty. */

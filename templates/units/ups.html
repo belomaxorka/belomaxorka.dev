@@ -17,7 +17,7 @@
       {{with .Visits}}{{if .OK}}<span>{{t "visits" (num .Views) (num .Visitors)}}</span>{{end}}{{end}}
       <span>{{t "ups.updated" (date .Updated)}} · {{t "ups.sources"}} <a href="{{$l.source}}"{{ext $l.source}}>{{t "ups.site"}}</a>, <a href="{{$l.api}}"{{ext $l.api}}>site-api</a></span>
     </div>
-    <span class="silk">{{t "ups.label"}}{{with .Content.hardware.ups.label}} · {{.}}{{end}}</span>
+    <span class="silk">{{t "ups.label"}}</span>
   </div>
 </footer>
 {{end}}

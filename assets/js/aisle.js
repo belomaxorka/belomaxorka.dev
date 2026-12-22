@@ -202,7 +202,7 @@
       document.dispatchEvent(new CustomEvent('rack:landed', { detail: { dir, quiet: true } }));
       return;
     }
-    // The row's step: from this rack to its neighbour in the hall; no neighbours in sight (phone, light theme): the
+    // The row's step: from this rack to its neighbour in the hall; no neighbours in sight (a narrow screen): the
     // rack's width and the aisle.
     const room = $('#room'), rack = $('#rack'), nb = $('#room .hall .nb.r');
     const R = room.getBoundingClientRect(), K = rack.getBoundingClientRect();
@@ -229,7 +229,7 @@
       pow?.style.setProperty('view-transition-name', 'hop-power');
       net?.style.setProperty('view-transition-name', 'hop-net');
       root.classList.add('hop-vt');
-      me.vt = document.startViewTransition(() => { swap(doc); on(); settle(from, focus, url); });
+      me.vt = document.startViewTransition(() => { swap(doc, run !== me); on(); settle(from, focus, url); });
       me.vt.ready.catch(() => {}); // a skipped transition (the tab hidden, the next click) is not an error
       me.vt.finished.then(() => land(me), () => land(me));
       me.vt.updateCallbackDone.catch(() => { location.href = url.href; });
@@ -302,8 +302,9 @@
     if (from < 0 || to < 0 || to >= order.length) return;
     go(new URL(order[to], location.href), { via: from === now ? $(`#aisle a.step.${d < 0 ? 'prev' : 'next'}`) : null });
   }
-  // Where the arrows and gestures have their own job: inputs, the avatar gallery, the canvas, dialogs, the cables.
-  const busy = (t) => t instanceof Element && t.closest('input, textarea, select, [contenteditable], .slides, .pad, canvas, dialog, svg, .bars');
+  // Where the arrows and gestures have their own job: inputs, the avatar gallery, the canvas, dialogs, the cables, the
+  // belts of buttons.
+  const busy = (t) => t instanceof Element && t.closest('input, textarea, select, [contenteditable], .slides, .pad, canvas, dialog, svg, .bars, .belt');
 
   addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;

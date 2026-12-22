@@ -1,4 +1,4 @@
-/* 88x31 buttons: two blank panels, each with a captioned tape and a wall of buttons. */
+/* 88x31 buttons on blank panels with a captioned tape: mine with their codes, the people's and the sites'. */
 .stick .face { flex-direction: column; align-items: flex-start; gap: 8px; padding-block: 10px; }
 .wall { display: flex; flex-wrap: wrap; gap: 4px; }
 .b88 {
@@ -9,36 +9,36 @@
 a.b88:hover, a.b88:focus-visible { transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .b88 { transition: none; } }
 
-/* A narrow wall shows three rows (floor((width + 4) / 92) columns), the rest behind "show all": a <details>
-   without content, read by :has([open]); without :has() everything shows. app.js re-lays the rack when it opens. */
-.wall { container: wall / inline-size; width: 100%; }
-.more { display: none; flex: 1 0 100%; margin-top: 4px; }
-.more > summary { list-style: none; width: max-content; }
+/* People and sites: a belt in one line between its tape and "show all". It runs by itself (app.js, belt: a copy of the
+   buttons after them closes the loop, .run hides the scrollbar); without JS or animation it scrolls by hand. "Show all"
+   is a <details> without content, read by :has([open]): the belt becomes a wall. app.js re-lays the rack when it opens. */
+.strip .face { flex-flow: row nowrap; align-items: center; gap: 12px; padding-block: 4px; }
+.strip .tape { flex: none; }
+.belt { flex: 1 1 0; min-width: 0; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding-block: 2px; }
+.belt > .wall { flex: none; flex-wrap: nowrap; }
+.belt.run {
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
+}
+.belt.run::-webkit-scrollbar { display: none; }
+.more { flex: none; }
+.more > summary { list-style: none; width: max-content; min-height: 28px; padding-block: 6px; font-size: 11px; }
 .more > summary::-webkit-details-marker { display: none; }
 .more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .more[open] .m-all, .more:not([open]) .m-less { display: none; }
 .more[open] .ic { transform: rotate(180deg); }
-@container wall (width < 548px) { .more { display: block; } }
-@container wall (width < 272px) {
-  .wall:has(> .more:not([open])) > .b88:nth-child(n+7) { display: none; }
-  .wall:has(> .more[open]) > .b88:nth-child(n+7) { animation: b88-in .25s ease-out backwards; }
-}
-@container wall (272px <= width < 364px) {
-  .wall:has(> .more:not([open])) > .b88:nth-child(n+10) { display: none; }
-  .wall:has(> .more[open]) > .b88:nth-child(n+10) { animation: b88-in .25s ease-out backwards; }
-}
-@container wall (364px <= width < 456px) {
-  .wall:has(> .more:not([open])) > .b88:nth-child(n+13) { display: none; }
-  .wall:has(> .more[open]) > .b88:nth-child(n+13) { animation: b88-in .25s ease-out backwards; }
-}
-@container wall (456px <= width < 548px) {
-  .wall:has(> .more:not([open])) > .b88:nth-child(n+16) { display: none; }
-  .wall:has(> .more[open]) > .b88:nth-child(n+16) { animation: b88-in .25s ease-out backwards; }
-}
-@keyframes b88-in { from { opacity: 0; transform: translateY(-3px); } }
-@supports not selector(:has(*)) { .more { display: none !important; } }
+.strip .face:has(> .more[open]) { flex-wrap: wrap; justify-content: space-between; row-gap: 8px; padding-block: 8px; }
+.strip .face:has(> .more[open]) > .belt { order: 1; flex-basis: 100%; -webkit-mask-image: none; mask-image: none; }
+.strip .face:has(> .more[open]) .wall { flex: 1 1 0; min-width: 0; flex-wrap: wrap; }
+.strip .face:has(> .more[open]) .copy { display: none; }
+@supports not selector(:has(*)) { .more { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .more .ic { transition: transform .15s; } }
-@media (prefers-reduced-motion: reduce) { .wall > .b88 { animation: none !important; } }
+/* A phone: the belt under its tape and "show all", as wide as the unit. */
+@media (max-width: 560px) {
+  .strip .face { flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
+  .strip .belt { order: 1; flex-basis: 100%; }
+}
 
 /* My buttons, each with its code to copy. */
 .mine-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }

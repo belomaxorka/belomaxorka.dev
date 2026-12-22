@@ -136,21 +136,64 @@
       init() { this.label = this.$root.querySelector('[data-copy]').dataset.copy; },
       copy(btn) {
         const done = () => { this.label = btn.dataset.done; setTimeout(() => { this.label = btn.dataset.copy; }, 1600); };
-        // No clipboard (plain http, an old browser): open the code and select it, or select the wallet's address.
+        // No clipboard (plain http, an old browser): open the code and select it.
         const fallback = () => {
-          const d = this.$root.querySelector('details'), code = this.$root.querySelector('input.code');
-          if (d) d.open = true;
-          if (code) { code.select(); return; }
-          const addr = this.$root.querySelector('.addr');
-          if (!addr) return;
-          const r = document.createRange(), sel = getSelection();
-          r.selectNodeContents(addr);
-          sel.removeAllRanges();
-          sel.addRange(r);
+          this.$root.querySelector('details').open = true;
+          this.$root.querySelector('input.code').select();
         };
         if (!navigator.clipboard) return fallback();
         navigator.clipboard.writeText(btn.dataset.code).then(done, fallback);
       },
+    }));
+
+    // A belt of 88x31 buttons: one line that runs by itself, slowly, and round: a copy of the buttons follows them, and
+    // once they are all past it jumps back by their length. It is a plain scroller, so a finger, a wheel or the Tab key
+    // move it too, and it waits meanwhile, as it does under the mouse, laid out as a wall ("show all"), off the screen
+    // and while the rack is dark. Without animation there is no copy, only the scroller.
+    Alpine.data('belt', () => ({
+      init() {
+        const belt = this.$el, wall = belt.querySelector('.wall'), more = belt.parentElement.querySelector('.more');
+        if (!motion() || !window.IntersectionObserver) return;
+        const SPEED = 28, REST = 1800; // px a second; ms of rest after a hand let go
+        const copy = wall.cloneNode(true);
+        copy.classList.add('copy');
+        copy.setAttribute('aria-hidden', 'true');
+        copy.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; });
+        belt.append(copy);
+        belt.classList.add('run');
+        let x = 0, last = 0, rest = 0, over = false, touch = false;
+        const round = () => copy.offsetLeft - wall.offsetLeft; // the buttons' length with the gap after them
+        const waits = (now) => over || touch || now < rest || !motion() || !!belt.querySelector(':focus-visible')
+          || document.getElementById('rack')?.classList.contains('powered-off');
+        const tick = (now) => {
+          this.raf = requestAnimationFrame(tick);
+          const dt = Math.min(50, now - last);
+          last = now;
+          if (waits(now)) { x = belt.scrollLeft; return; }
+          const len = round();
+          if (len <= 0) return;
+          x = (x + dt * SPEED / 1000) % len;
+          belt.scrollLeft = x;
+        };
+        let seen = false;
+        const run = () => {
+          cancelAnimationFrame(this.raf);
+          if (!seen || more?.open) return;
+          x = belt.scrollLeft;
+          last = performance.now();
+          this.raf = requestAnimationFrame(tick);
+        };
+        this.io = new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); });
+        this.io.observe(belt);
+        more?.addEventListener('toggle', () => { belt.scrollLeft = 0; run(); });
+        const hold = () => { rest = performance.now() + REST; };
+        belt.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') over = true; });
+        belt.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') over = false; });
+        belt.addEventListener('touchstart', () => { touch = true; }, { passive: true });
+        ['touchend', 'touchcancel'].forEach((n) => belt.addEventListener(n, () => { touch = false; hold(); }, { passive: true }));
+        belt.addEventListener('wheel', hold, { passive: true });
+      },
+      destroy() { cancelAnimationFrame(this.raf); this.io?.disconnect(); },
     }));
 
     // A contact with no link, only a name (Discord): a click shows the name on the tape for a while and copies it.
@@ -322,8 +365,9 @@
     }));
   });
 
-  // ---------- unit heights in whole U, the rail numbers ----------
-  // A pulled-out drawer takes space in the rack too: it counts as a unit.
+  // ---------- unit heights in whole slots, the rail numbers ----------
+  // A slot (--U, tokens.css) is half a rack unit: the units' heights go by slots, the rails count whole units from the
+  // bottom, as racks do. A pulled-out drawer takes space in the rack too: it counts as a unit.
   function snap() {
     const body = Rack.body();
     if (!body) return;
@@ -343,11 +387,11 @@
       if (rail.dataset.n === `${total}x${U}`) return;
       rail.dataset.n = `${total}x${U}`;
       rail.querySelectorAll('.n').forEach(n => n.remove());
-      for (let i = 0; i < total; i++) {
+      for (let i = 1; i * 2 <= total; i++) { // half a unit left over at the top has no number
         const n = document.createElement('span');
         n.className = 'n';
-        n.textContent = total - i;
-        n.style.top = (i * U + U / 2) + 'px';
+        n.textContent = i;
+        n.style.top = (total - 2 * i + 1) * U + 'px';
         rail.appendChild(n);
       }
     });
@@ -400,7 +444,7 @@
     const units = Rack.units(body, '[data-net]');
     // Offline captions for units on the network (network.css): "no link", and "no internet" for wan ones. htmx brings
     // units anew, so they are set on every layout. The photo counter (.gal-ctl) is not a network screen.
-    units.forEach(u => u.querySelectorAll('.lcd, .screen').forEach(d => {
+    units.forEach(u => u.querySelectorAll('.lcd, .screen, .photo').forEach(d => {
       if (d.closest('.gal-ctl')) return;
       d.dataset.nolink = body.dataset.nolink || '';
       if (u.dataset.net === 'wan') d.dataset.nonet = body.dataset.nonet || '';
@@ -521,8 +565,8 @@
     const vmEl = rack.querySelector('#rack-body > .vm');
     // The brush under the switch, if it is on screen (a phone has none: network.css).
     const lowEl = tor.nextElementSibling?.classList.contains('brush') && tor.nextElementSibling.offsetParent ? tor.nextElementSibling : null;
-    // Up into the yellow duct on the ceiling: the entry on its axis (the .mark lines, hall.css); without a ceiling (light
-    // theme) or with the duct below the roof, straight up. The tail runs from the jack to the brush.
+    // Up into the yellow duct on the ceiling: the entry on its axis (the .mark lines, hall.css); without the
+    // marks or with the duct below the roof, straight up. The tail runs from the jack to the brush.
     // Without the organiser (narrow: network.css) the router's WAN goes out of its jack's top left, over the router's
     // name, and up the rack's left side; the switch's uplink would cross its ports, so it has none there.
     const fiber = (key, from, color, label, port = null) => {
@@ -668,6 +712,7 @@
     if (answers.get(t.id) === e.detail.serverResponse) e.detail.shouldSwap = false;
     answers.set(t.id, e.detail.serverResponse);
   });
+  document.addEventListener('rack:swap', () => answers.clear()); // the new room was rendered anew
   // The log comes whole every minute: keep the list's scroll position.
   let logScroll = 0;
   document.addEventListener('htmx:beforeSwap', (e) => {
@@ -686,7 +731,9 @@
   }).observe(document, { subtree: true, attributeFilter: ['open'] });
 
   // The rack lost or got the internet (net.js): the other visitors' cords go or come.
-  document.addEventListener('rack:net', later);
+  // Not while the cords are being drawn (.draw): drawn anew they would skip to the end; then once that is over.
+  let owed = false;
+  document.addEventListener('rack:net', () => { if (document.querySelector('#cables.draw')) owed = true; else later(); });
   // The rack was swapped without a reload (assets/js/aisle.js): lay it out at once, before it is shown.
   document.addEventListener('rack:swap', layout);
   // It has arrived: the cables in place, drawn from the jack to the router, plugs seated in the ports (cables.css, .draw).
@@ -707,7 +754,10 @@
       }
       svg.classList.add('draw');
       clearTimeout(drawn);
-      drawn = setTimeout(() => svg.classList.remove('draw'), 1600);
+      drawn = setTimeout(() => {
+        svg.classList.remove('draw');
+        if (owed) { owed = false; later(); }
+      }, 1600);
     }
     // The rack comes online (net.js): a unit when its cord's plug reaches the port, wire i after lag + i*step ms
     // (cables.css: a wire .55 s, its plug after 480 ms for .3 s, each wire 70 ms after the previous). No drawing: all at once.
@@ -720,7 +770,7 @@
   // on a slow link), and a picture whose one request failed stays broken for good. So, once the page has loaded and the
   // browser has nothing to do, the pictures are fetched a few at a time, before anyone gets to them; and a picture that
   // failed is asked for again. A visitor saving data or on a 2g link keeps them lazy.
-  const buttons = () => [...document.querySelectorAll('#rack-body :is(.b88 img, img.b88)')];
+  const buttons = () => [...document.querySelectorAll('#rack-body :is(.wall:not(.copy) .b88 img, img.b88)')];
   const idle = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 2000 }) : (fn) => setTimeout(fn, 300);
   let warming = 0; // the number of the latest run: a rack swapped in starts a new one, and the old one stops
   function warm() {

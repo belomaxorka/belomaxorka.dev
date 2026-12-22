@@ -5,7 +5,8 @@
   {{template "hall" .}}
   {{template "aisle" .}}
   <div class="rack{{if .Rack.Stub}} stub{{end}}" id="rack">
-    <div class="cap"><span>{{t "rack.cap"}} · r{{.Rack.N}} · {{t (print "rack." .Rack.ID)}}</span></div>
+    {{/* The home rack's <h1> is the name on the server; the others have only this caption. */}}
+    <div class="cap">{{if eq .Rack.Path "/"}}<span>{{template "cap" .}}</span>{{else}}<h1>{{template "cap" .}}</h1>{{end}}</div>
     <div class="body" id="rack-body" data-nolink="{{t "net.lost"}}" data-nonet="{{t "net.nointernet"}}">
       <div class="rail l" aria-hidden="true"></div>
       <div class="rail r" aria-hidden="true"></div>
@@ -27,6 +28,8 @@
   <button class="torch" type="button" hidden aria-pressed="false" data-take="{{t "hall.torch_take"}}" data-back="{{t "hall.torch_back"}}"><span class="shell"><i class="lens"></i></span><span class="lbl">{{t "hall.torch"}}</span></button>
 </div>
 {{end}}
+
+{{define "cap"}}{{t "rack.cap"}} · r{{.Rack.N}} · {{t (print "rack." .Rack.ID)}}{{end}}
 
 {{/* The hall's light: night and day by the site's time zone, on the UPS's battery the emergency light. */}}
 {{define "light"}}{{if .UPS.OnBattery}}battery{{else if or (lt .Now.Hour 7) (ge .Now.Hour 23)}}night{{else if ge .Now.Hour 19}}evening{{else}}day{{end}}{{end}}
