@@ -6,7 +6,7 @@
     <div class="items">
       {{range .Content.buttons.mine}}{{$code := printf "<a href=\"%s\"><img src=\"%s/88x31/%s\" width=\"88\" height=\"31\" alt=\"%s\"></a>" (or .link $.URL) $.URL .image (or .alt "belomaxorka")}}
       <div class="item" x-data="copyCode">
-        <img class="b88" src="/88x31/{{.image}}" width="88" height="31" alt="{{.title}}" loading="lazy" decoding="async">
+        <img class="b88" src="{{root (print "88x31/" .image)}}" width="88" height="31" alt="{{.title}}" loading="lazy" decoding="async">
         <button class="key" type="button" hidden :hidden="false" data-code="{{$code}}" data-copy="{{t "btn.copy"}}" data-done="{{t "btn.copied"}}" @click="copy($el)" x-text="label">{{t "btn.copy"}}</button>
         <details name="b88-code"><summary class="silk">{{t "btn.code"}}</summary><input class="code" readonly value="{{$code}}" aria-label="{{t "btn.code"}}" @focus="$el.select()"></details>
       </div>

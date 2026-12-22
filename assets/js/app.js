@@ -771,16 +771,17 @@
   // ---------- the 88x31 buttons ----------
   // About 150 small pictures, a request each, far down the rack. They are lazy in the markup, so the page above them
   // loads first; but a wall that starts loading only as it scrolls into view shows empty frames for a moment (longer
-  // on a slow link), and a picture whose one request failed stays broken for good. So, once the page has loaded and the
-  // browser has nothing to do, the pictures are fetched a few at a time, before anyone gets to them; and a picture that
-  // failed is asked for again. A visitor saving data or on a 2g link keeps them lazy.
+  // on a slow link). So, once the page has loaded and the browser has nothing to do, the pictures are fetched a few at
+  // a time, before anyone gets to them. A visitor saving data or on a 2g link keeps them lazy. What did not come is
+  // asked for again (mend).
   const buttons = () => [...document.querySelectorAll('#rack-body :is(.wall:not(.copy) .b88 img, img.b88)')];
   const idle = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 2000 }) : (fn) => setTimeout(fn, 300);
   let warming = 0; // the number of the latest run: a rack swapped in starts a new one, and the old one stops
   function warm() {
+    const run = ++warming;
+    mend(run);
     const c = navigator.connection;
     if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
-    const run = ++warming;
     const queue = buttons().filter((i) => i.loading === 'lazy' && !i.complete);
     const next = () => {
       if (run !== warming) return;
@@ -799,23 +800,39 @@
     };
     idle(next);
   }
-  if (document.readyState === 'complete') warm(); else addEventListener('load', warm);
-  document.addEventListener('rack:landed', warm);
 
-  // A button whose picture failed (a blip of the network, the server restarting) is asked for again: after 2 s, then
-  // after 8 s more. Error events do not bubble, so they are caught on the way down.
-  const tries = new WeakMap();
-  document.addEventListener('error', (e) => {
-    const i = e.target;
-    if (!(i instanceof HTMLImageElement) || !i.matches('.b88 img, img.b88')) return;
-    const n = tries.get(i) || 0;
-    if (n >= 2) return;
-    tries.set(i, n + 1);
-    setTimeout(() => {
-      if (!i.isConnected) return;
-      const src = i.getAttribute('src');
-      i.removeAttribute('src');
-      i.setAttribute('src', src);
-    }, n ? 8000 : 2000);
-  }, true);
+  // A picture whose request failed (a blip of the network, the server restarting), before the scripts ran too, stays
+  // broken, and one whose request got no answer waits for it for good, an empty frame: browsers give a picture no time
+  // limit. So while some are missing the buttons are looked over, and those are asked for again, later each time, a few
+  // at once. By an address of its own (?retry=): by the same one the browser would go on waiting for the first request.
+  const TRIES = 4, HUNG = 6000, AT_ONCE = 8;
+  let asked = new WeakMap(); // picture -> { n: times asked again, at: when it was last asked for }
+  function mend(run) {
+    if (run !== warming) return;
+    const now = performance.now();
+    let left = false, sent = 0;
+    for (const i of buttons()) {
+      if (i.complete && i.naturalWidth) continue;
+      let a = asked.get(i);
+      if (!a) asked.set(i, a = { n: 0, at: now });
+      if (a.n >= TRIES) continue;
+      left = true;
+      if (!i.complete && i.loading === 'lazy') { a.at = now; continue; } // its turn has not come
+      if (now - a.at < (i.complete ? 1000 * 3 ** a.n : HUNG * (a.n + 1)) || sent >= AT_ONCE) continue;
+      a.n++;
+      a.at = now;
+      sent++;
+      const was = i.src, url = new URL(was);
+      url.searchParams.set('retry', a.n);
+      i.loading = 'eager';
+      // The belt's copy waits for the same request.
+      [i, ...document.querySelectorAll('.wall.copy .b88 img')].forEach((n) => { if (n.src === was) n.src = url.href; });
+    }
+    if (left) setTimeout(() => mend(run), 1000);
+  }
+  // The network is back: whatever had run out of tries has them anew.
+  addEventListener('online', () => { asked = new WeakMap(); warm(); });
+  if (document.readyState === 'complete') warm(); else addEventListener('load', warm);
+  setTimeout(() => { if (!warming) warm(); }, 10000); // a picture above that hangs holds the page's load event back
+  document.addEventListener('rack:landed', warm);
 })();
