@@ -1,12 +1,17 @@
-# The /projects rack (templates/units/projects.html): a unit per repository, in this order, top to bottom.
-# Everything the unit shows (description, topics, language, licence, stars, the latest release, the last commit, the
-# site) is what GitHub says of the repository: site-api reads it every 30 minutes, a new one on its next round.
+# The /projects rack (templates/units/projects.html): two repositories to a unit, in this order, left to right and top
+# to bottom; from the seventh on they are behind "show all".
+# Everything a bay shows (description, language, licence, stars, the latest release, the last commit, the site) is what
+# GitHub says of the repository: site-api reads it every 30 minutes, a new one on its next round. The topic xbox360
+# gives a bay the console's ring of light.
 #   repo - owner/name on GitHub;
-#   tape - the nameplate's colour: empty (black), r (red), b (blue).
+#   tape - the nameplate's colour: empty (black), r (red), b (blue), g (green).
 - repo: haulnet/haulnet-repo
-
-- repo: yaopl/yaopl
-  tape: r
 
 - repo: torrentpier/torrentpier
   tape: b
+
+- repo: belomaxorka/360Health
+  tape: g
+
+- repo: belomaxorka/360DiscScan
+  tape: g

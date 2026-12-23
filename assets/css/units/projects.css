@@ -1,27 +1,56 @@
-/* The /projects rack: a server per repository (templates/units/projects.html). The name on a label maker tape, the
-   description and the topics as GitHub has them; the LCD with the latest release and the last commit, the keys. */
-.prj .face { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 250px); gap: 12px 22px; align-items: center; padding-block: 12px; }
-.prj .ident { display: grid; gap: 7px; align-content: center; }
-.prj-name { margin: 0; line-height: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.prj-name .tape { font-size: 20px; padding: 5px 11px 4px; text-decoration: none; }
+/* The /projects rack: two repositories to a unit, a bay each (templates/units/projects.html). The name on a label maker
+   tape, the description as GitHub has it; the LCD with the latest release and the last commit, the keys. */
+.prj .face { display: grid; gap: 10px; align-content: center; padding-block: 12px; }
+.bays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; }
+.bay { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+/* The seam between the two bays of a chassis. */
+.bay:nth-child(odd) { padding-right: 18px; }
+.bay:nth-child(even) { padding-left: 18px; box-shadow: -1px 0 0 var(--edge), inset 1px 0 0 var(--panel-hi); }
+.bay header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.prj-name { margin: 0; line-height: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.prj-name .tape { font-size: 17px; padding: 4px 9px 3px; text-decoration: none; overflow-wrap: anywhere; }
 .prj-name a.tape:hover { filter: brightness(1.2); }
 .prj-name .arch-tape { font-size: 10px; padding: 3px 7px 2px; }
-.prj .desc { margin: 0; max-width: 62ch; color: var(--ink); text-wrap: pretty; }
-.prj .topics .tape { font-size: 9.5px; padding: 2px 6px 1px; background: var(--key); color: var(--key-ink); text-shadow: none; box-shadow: inset 0 0 0 1px var(--edge); transform: none; text-transform: none; }
-.prj .side { display: grid; gap: 8px; align-content: center; min-width: 0; }
-.prj .side .lcd.two { font-size: 19px; }
-.prj .side .ports { gap: 6px; }
-.prj .side .key { flex: 1 1 0; justify-content: center; }
-
-/* Up to 940px the screen and the keys go under the description, side by side. */
-@media (max-width: 939px) {
-  .prj .face { grid-template-columns: minmax(0, 1fr); }
-  .prj .side { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .prj .side .prj-stats { grid-column: 1 / -1; grid-row: 2; }
+.prj .tape.g { background: var(--tape-g); }
+.prj-stats { white-space: nowrap; }
+.bay .desc { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink); text-wrap: pretty; }
+/* The screens of a unit stand level, however long the descriptions are; the keys go under a screen that would get
+   narrower than its dates. */
+.bay .io { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bay .lcd.two { flex: 1 1 190px; font-size: 17px; }
+.bay .ports { flex: none; flex-wrap: nowrap; gap: 6px; }
+.bay .key { font-size: 11px; padding-inline: 9px; }
+/* A blanking plate in a bay without a project. */
+.bay.plate {
+  background: radial-gradient(circle, var(--hole) 0 2px, transparent 2.6px) 50% 50% / 11px 11px content-box;
+  opacity: .7;
 }
-/* A phone: the screen over the keys. */
-@media (max-width: 560px) {
-  .prj .side { grid-template-columns: minmax(0, 1fr); }
-  .prj .side .prj-stats { grid-row: auto; }
-  .prj-name .tape { font-size: 17px; }
+
+/* The console's ring of light: four quadrants, the first player's is lit. */
+.rol {
+  width: 24px; height: 24px; flex: none; border-radius: 50%;
+  background: conic-gradient(
+    transparent 0 6deg, var(--led-off) 0 84deg, transparent 0 96deg, var(--led-off) 0 174deg,
+    transparent 0 186deg, var(--led-off) 0 264deg, transparent 0 276deg, var(--led-ok) 0 354deg, transparent 0);
+  -webkit-mask: radial-gradient(circle, #000 0 4px, transparent 4.5px 7.5px, #000 8px);
+          mask: radial-gradient(circle, #000 0 4px, transparent 4.5px 7.5px, #000 8px);
+}
+.u.off .rol { filter: grayscale(1) brightness(.5); }
+
+/* "Show all" (.more: stickers.css). Without :has() every bay is on view and the key is not. */
+.prj .more { justify-self: center; }
+.prj .face:has(> .more:not([open])) .bay.extra { display: none; }
+
+/* Up to 760px a bay takes the whole width, one under the other. */
+@media (max-width: 760px) {
+  .bays { grid-template-columns: minmax(0, 1fr); }
+  .bay:nth-child(n) { padding-inline: 0; }
+  .bay:nth-child(even) { box-shadow: none; }
+  .bay + .bay:not(.plate) { padding-top: 14px; box-shadow: 0 -1px 0 var(--edge), inset 0 1px 0 var(--panel-hi); }
+  .bay.plate { display: none; }
+}
+/* A phone: the keys as wide as the screen over them. */
+@media (max-width: 460px) {
+  .bay .lcd.two, .bay .ports { flex: 1 1 100%; }
+  .bay .ports .key { flex: 1 1 0; justify-content: center; }
 }

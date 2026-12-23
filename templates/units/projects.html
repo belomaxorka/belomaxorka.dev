@@ -1,25 +1,41 @@
-{{/* The /projects rack: a server per repository of content/projects.yaml (.Projects). Everything on it is what
-     GitHub says of the repository, as it is: the description, the topics, the latest release, the last commit. Until
-     GitHub has answered only the name and the link. */}}
+{{/* The /projects rack: the repositories of content/projects.yaml (.Projects), two bays to a unit, as in a twin server.
+     Everything in a bay is what GitHub says of the repository, as it is: the description, the latest release, the last
+     commit. Until GitHub has answered only the name and the link.
+     The third unit takes all the rest: its bays from the seventh on are behind "show all" (a <details> without content,
+     as at the buttons' belts; app.js re-lays the rack). An odd number leaves a blanking plate in the last bay. */}}
 {{define "unit-projects"}}
-{{range .Projects}}
-<section class="u prj" style="--h:2" aria-labelledby="prj-{{.ID}}" data-key="prj-{{.ID}}" data-power data-net="wan" data-feed="github">
+{{$left := true}}{{$n := len .Projects}}
+{{range $i, $p := .Projects}}
+{{if and $left (lt $i 6)}}
+{{if $i}}</div></div></section>{{end}}
+<section class="u prj" style="--h:4" aria-label="{{t "prj.aria"}}" data-key="prj-{{.ID}}" data-power data-net="wan" data-feed="github">
   <div class="face">
-    <div class="ident">
-      <span class="silk">{{.Slug}}{{if .OK}}{{with .Language}} · {{.}}{{end}}{{with .License}} · {{.}}{{end}}{{end}}</span>
-      <h2 class="prj-name" id="prj-{{.ID}}"><a class="tape{{with .Tape}} {{.}}{{end}}" href="{{.URL}}"{{ext .URL}}>{{.Name}}</a>{{if .Archived}} <span class="tape r arch-tape">{{t "prj.archived"}}</span>{{end}}</h2>
-      {{with .Description}}<p class="desc">{{.}}</p>{{end}}
-      {{with .Topics}}<div class="tapes topics">{{range $i, $tp := .}}{{if lt $i 6}}<span class="tape">{{$tp}}</span>{{end}}{{end}}</div>{{end}}
+    <div class="bays">
+{{end}}
+      <article class="bay{{if ge $i 6}} extra{{end}}" aria-labelledby="prj-{{.ID}}">{{template "prj-bay" .}}      </article>
+{{$left = not $left}}
+{{end}}
+{{if $n}}
+      {{if not $left}}<div class="bay plate{{if gt $n 6}} extra{{end}}" aria-hidden="true"></div>{{end}}
     </div>
-    <div class="side">
-      <div class="lcd two" data-post="{{t "prj.post" .Name}}">{{if .OK}}{{with .Release.Tag}}{{.}}{{else}}{{t "prj.norelease"}}{{end}}{{if .Release.Tag}} <span class="d">· {{date .Release.At}}</span>{{end}}<br><span class="d">{{if .Commit.IsZero}}{{t "prj.nocommits"}}{{else}}{{t "prj.commit" (date .Commit)}}{{end}}</span>{{else}}{{t "prj.silent"}}<br><span class="d">{{t "prj.silent2"}}</span>{{end}}</div>
-      {{if .OK}}<span class="silk prj-stats">{{t "prj.stats" .Stars .Forks}}</span>{{end}}
-      <div class="ports">
-        <a class="key" href="{{.URL}}"{{ext .URL}}>{{t "prj.repo"}}</a>
-        {{with .Homepage}}<a class="key" href="{{.}}"{{ext .}}>{{t "prj.site"}}</a>{{end}}
-      </div>
-    </div>
+    {{if gt $n 6}}<details class="more"><summary class="key"><span class="m-all">{{t "btn.show_all" $n}}</span><span class="m-less">{{t "btn.show_less"}}</span>{{template "icon" "more"}}</summary></details>{{end}}
   </div>
 </section>
 {{end}}
+{{end}}
+
+{{define "prj-bay"}}
+        <header>
+          <h2 class="prj-name" id="prj-{{.ID}}"><a class="tape{{with .Tape}} {{.}}{{end}}" href="{{.URL}}"{{ext .URL}}>{{.Name}}</a>{{if .Archived}} <span class="tape r arch-tape">{{t "prj.archived"}}</span>{{end}}</h2>
+          {{range .Topics}}{{if eq . "xbox360"}}<i class="rol" aria-hidden="true"></i>{{end}}{{end}}
+        </header>
+        <span class="silk">{{.Slug}}{{if .OK}}{{with .Language}} · {{.}}{{end}}{{with .License}} · {{.}}{{end}} · <span class="prj-stats">{{t "prj.stats" .Stars .Forks}}</span>{{end}}</span>
+        {{with .Description}}<p class="desc">{{.}}</p>{{end}}
+        <div class="io">
+          <div class="lcd two" data-post="{{t "prj.post" .Name}}">{{if .OK}}{{with .Release.Tag}}{{.}}{{else}}{{t "prj.norelease"}}{{end}}{{if .Release.Tag}} <span class="d">· {{date .Release.At}}</span>{{end}}<br><span class="d">{{if .Commit.IsZero}}{{t "prj.nocommits"}}{{else}}{{t "prj.commit" (date .Commit)}}{{end}}</span>{{else}}{{t "prj.silent"}}<br><span class="d">{{t "prj.silent2"}}</span>{{end}}</div>
+          <div class="ports">
+            <a class="key" href="{{.URL}}"{{ext .URL}}>{{t "prj.repo"}}</a>
+            {{with .Homepage}}<a class="key" href="{{.}}"{{ext .}}>{{t "prj.site"}}</a>{{end}}
+          </div>
+        </div>
 {{end}}
