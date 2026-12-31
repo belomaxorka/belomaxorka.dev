@@ -46,14 +46,9 @@
 }
 
 /* Neighbour racks: their status lamps are the real Gatus checks (data-check). */
-.hall .nb { top: 70px; bottom: 150px; width: 1000px; filter: brightness(var(--nb-dim)) blur(.6px); }
+.hall .nb { top: 92px; bottom: 170px; width: 1000px; filter: brightness(var(--nb-dim)) blur(.6px); }
 .hall .nb.l { right: calc(50% + 500px + 28px); }
 .hall .nb.r { left: calc(50% + 500px + 28px); }
-/* Needed only while the row moves (aisle.css, .hop). */
-.hall .nb.ll { right: calc(50% + 500px + 28px + 1028px); }
-.hall .nb.rr { left: calc(50% + 500px + 28px + 1028px); }
-.hall .nb.c { left: calc(50% - 500px); }
-.hall .nb.ll, .hall .nb.c, .hall .nb.rr { visibility: hidden; }
 .hall .nbr {
   --slot: color-mix(in srgb, var(--nu-b) 45%, #000);      /* the dark of a bay, a port, a vent */
   --metal: color-mix(in srgb, var(--nu-a) 80%, #fff 6%);  /* drive trays, handles */
@@ -88,7 +83,7 @@
   background: var(--led-ok); box-shadow: 0 0 8px var(--led-ok), 12px 0 0 -1px var(--slot);
 }
 /* The racks on the left show the viewer their right side: their lamps sit there. */
-.hall .nb:is(.l, .ll) .hw > i { left: auto; right: 34px; }
+.hall .nb.l .hw > i { left: auto; right: 34px; }
 .hall .hw > i.warn { background: var(--led-warn); box-shadow: 0 0 8px var(--led-warn), 12px 0 0 -1px var(--slot); }
 .hall .hw > i.err { background: var(--led-err); box-shadow: 0 0 10px var(--led-err), 12px 0 0 -1px var(--slot); }
 .hall .hw > i.off { background: var(--led-off); box-shadow: none; }

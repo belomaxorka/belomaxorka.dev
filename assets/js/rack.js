@@ -176,13 +176,21 @@ window.Rack = (() => {
   // as while a hand holds a plug); wake() starts it again.
   function loop(step, draw, busy) {
     let raf = 0, calm = 0;
+    const wake = () => { calm = 0; if (!raf) raf = requestAnimationFrame(tick); };
     const tick = () => {
+      // Move the scene as a single layer. Even re-entrant or skipped hops
+      // dispatch rack:landed, which resumes any suspended loose cables.
+      if (document.documentElement.classList.contains('hop') && !busy()) {
+        raf = 0;
+        document.addEventListener('rack:landed', wake, { once: true });
+        return;
+      }
       const motion = step();
       draw();
       calm = motion < 0.08 && !busy() ? calm + 1 : 0;
       raf = calm > 45 ? 0 : requestAnimationFrame(tick);
     };
-    return { wake() { calm = 0; if (!raf) raf = requestAnimationFrame(tick); } };
+    return { wake };
   }
 
   // hand lets a mouse or a finger take a plug (an element with data-key) in an SVG layer:

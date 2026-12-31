@@ -203,7 +203,8 @@
         moved: wake,
       });
     }
-    const R = room.getBoundingClientRect();
+    // app.js just measured this surface. Avoid flushing the newly drawn SVG.
+    const R = document.getElementById('cables')?.viewBox.baseVal || room.getBoundingClientRect();
     svg.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`);
     for (const c of cords) {
       if (!c.grab || !pulled(c.key)) continue;

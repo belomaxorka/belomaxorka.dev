@@ -20,6 +20,12 @@
   function inspect() {
     const scene = $('#rack').parentElement;
     check(Rack.reached() && !$('#rack .unlinked, #rack .nonet'), 'lost link');
+    const neighbours = all('.hall .nb').filter(el => el.offsetWidth);
+    check(neighbours.length <= 2, 'extra backdrop behind the moving racks');
+    if (innerWidth >= 1032) {
+      const top = $('#rack').getBoundingClientRect().top;
+      check(neighbours.every(el => Math.abs(el.getBoundingClientRect().top - top) < .5), 'exposed neighbour above rack');
+    }
     for (const id of ['cables', 'net', 'power', 'packets']) {
       const layer = document.getElementById(id);
       if (id === 'packets' && !layer) continue;
@@ -30,6 +36,12 @@
     check(plugs.length && plugs.every(p => jacks.some(j => distance(p, j) < .5)), 'plug outside jack');
     const inlet = $('#cables .inlet');
     if (inlet) check(distance(centre(inlet), centre($('.duct .mark:last-child'))) < .5, 'detached ceiling inlet');
+    const old = $('.hop-ghost');
+    if (old) {
+      check(old.inert && !old.querySelector('[id], .packet'), 'outgoing scene still active');
+      const plug = old.querySelector('.inlet');
+      if (plug) check(distance(centre(plug), centre(old.querySelector('.duct .mark:last-child'))) < .5, 'detached outgoing inlet');
+    }
   }
 
   const click = (path) => $('#aisle .signs a[href="' + path + '"]').click();
@@ -39,7 +51,16 @@
     click(path);
     if (!await Promise.race([moved, wait(3500)])) throw new Error('No swap to ' + path);
     if (document.documentElement.classList.contains('hop')) {
+      // Start observing after the initial wiring. A real relayout (e.g. a
+      // guest coming online) may redraw the SVG once, never on every frame.
+      const mounted = layouts;
+      const power = $('#power');
+      let writes = 0;
+      const observer = new MutationObserver(list => { writes += list.length; });
+      observer.observe(power, { subtree: true, attributeFilter: ['d'] });
       await wait(120);
+      observer.disconnect();
+      check(layouts !== mounted || writes === 0, 'power paths redrawn mid-flight');
       moving++;
       inspect();
     }
@@ -49,17 +70,8 @@
     inspect();
   }
 
-  const transition = document.startViewTransition;
   inspect();
-  try {
-    for (const path of ['/lab', '/projects', '/']) await visit(path);
-    if (transition && Rack.motion()) {
-      document.startViewTransition = undefined;
-      for (const path of ['/projects', '/lab', '/']) await visit(path);
-    }
-  } finally {
-    if (transition) document.startViewTransition = transition;
-  }
+  for (const path of ['/lab', '/', '/lab', '/projects', '/', '/projects', '/lab', '/']) await visit(path);
   click('/lab');
   await wait(55);
   click('/projects');

@@ -275,7 +275,7 @@
   // One trip, leg by leg. A burst can light many ports but needs only a few
   // representative dots. A zero return also lets HTMX update immediately.
   function travel(legs, bg = false) {
-    if (!legs?.length || !motion() || document.hidden || packets.size >= (bg ? 2 : 8)) return 0;
+    if (!legs?.length || !motion() || document.hidden || root.classList.contains('hop') || packets.size >= (bg ? 2 : 8)) return 0;
     const cab = document.getElementById('cables');
     if (!cab || !Element.prototype.animate) return 0;
     const route = legs.map(([line, dir, leds]) => ({ ...track(line), dir, leds }));

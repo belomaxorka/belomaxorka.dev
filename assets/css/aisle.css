@@ -65,26 +65,16 @@
    All the patch, power, network and packet SVGs move with their rack. Both surfaces
    translate by the same distance. The hall behind them has its own parallax. */
 :root {
-  --hop-t: .48s;
-  --hop-ease: cubic-bezier(.36, 0, .22, 1);
+  --hop-t: .36s;
+  --hop-ease: cubic-bezier(.35, .08, .27, 1);
 }
 @media (prefers-reduced-motion: no-preference) {
-  html.hop::view-transition { pointer-events: none; }
-  html.hop::view-transition-old(root), html.hop::view-transition-old(aisle) { animation: none; opacity: 0; }
-  html.hop::view-transition-new(root), html.hop::view-transition-new(aisle),
-  html.hop::view-transition-group(rack) { animation: none; }
-  html.hop::view-transition-old(rack), html.hop::view-transition-new(rack) {
-    mix-blend-mode: normal; height: auto; top: 0; bottom: auto;
-  }
-  html.hop::view-transition-old(rack) {
-    animation: hop-out var(--hop-t) var(--hop-ease) both, hop-dim-out var(--hop-t) linear both;
-  }
-  html.hop::view-transition-new(rack) {
-    animation: hop-in var(--hop-t) var(--hop-ease) both, hop-dim-in var(--hop-t) linear both;
-  }
-  html.hop:not(.hop-vt) .room { overflow: clip; }
-  /* Separate selectors so browsers without the pseudo-elements keep these rules. */
-  html.hop:not(.hop-vt) .rack-scene {
+  /* Both surfaces span the room. One step is the rack's actual width plus
+     the 28px aisle, including when a scrollbar takes space from the room. */
+  .room { --hop-step: calc(min(1000px, 100% - 2 * var(--gutter)) + 28px); }
+  html.hop-back .aisle, html.hop-back .rack-scene, html.hop-back .hop-ghost { --hop-s: -1; }
+  html.hop .room { overflow: clip; }
+  html.hop .rack-scene {
     animation: hop-in var(--hop-t) var(--hop-ease) both, hop-dim-in var(--hop-t) linear both;
   }
   .hop-ghost {
@@ -93,23 +83,18 @@
   }
   .hop-ghost > .rack { z-index: 1; }
 
-  /* The hall: the neighbours move with the racks; the ceiling, the lamps and the floor from the last rack to this one. */
-  html.hop .hall .nb { visibility: visible; animation: hop-nb var(--hop-t) var(--hop-ease) both; }
-  html.hop .hall .nb.c { animation: hop-nb var(--hop-t) var(--hop-ease) both, hop-nb-out var(--hop-t) linear both; }
-  html.hop-fwd .hall .nb.l, html.hop-back .hall .nb.r { animation: hop-nb var(--hop-t) var(--hop-ease) both, hop-nb-in var(--hop-t) linear both; }
+  /* Only the two actual racks cross the aisle. Keep the dim neighbours at
+     its edges so no third cabinet can slide behind the cable channel. */
   html.hop .hall .ceiling .plane { animation: hop-ceiling var(--hop-t) var(--hop-ease) both; }
-  html.hop .hall .floor::before { animation: hop-floor var(--hop-t) var(--hop-ease) both; }
   html.hop .hall .lamp { animation: hop-lamp var(--hop-t) var(--hop-ease) both; }
 
-  /* The signs swing on their chains, the new current one lights up like a fluorescent lamp, the old one goes dark. */
-  html.hop-signs .aisle .signs a { transform-origin: 50% -60px; animation: sign-swing 1.15s ease-in-out both; }
+  /* The signs light on departure and swing at the stop. */
+  html.hop .aisle .signs a[aria-current] { animation: sign-on var(--hop-t) linear both; }
+  html.hop-signs .aisle .signs a { transform-origin: 50% -60px; animation: sign-swing .55s ease-in-out both; }
   html.hop-signs .aisle .signs li:nth-child(2) a { animation-delay: .04s; }
   html.hop-signs .aisle .signs li:nth-child(3) a { animation-delay: .08s; }
   html.hop-signs .aisle .signs li:nth-child(4) a { animation-delay: .12s; }
   html.hop-signs .aisle .signs li:nth-child(n+5) a { animation-delay: .16s; }
-  html.hop-signs .aisle .signs a[aria-current] { animation-name: sign-swing, sign-on; animation-duration: 1.15s, .7s; animation-timing-function: ease-in-out, linear; }
-  html.hop-signs .aisle .signs a.was { animation-name: sign-swing, sign-off; animation-duration: 1.15s, .6s; animation-timing-function: ease-in-out, ease-out; }
-  html.hop-signs .aisle .step > * { animation: step-in .5s cubic-bezier(.2, .8, .3, 1) both; }
 
   /* Waiting for the server: the sign we are going to blinks, the arrow nudges. */
   .aisle .signs a.pending { animation: sign-wait .5s steps(2, jump-none) infinite; }
@@ -118,34 +103,26 @@
 }
 html.hop-wait, html.hop-wait a { cursor: progress; }
 
-@keyframes hop-out { to { transform: translateX(calc(var(--hop-d) * -1)); } }
-@keyframes hop-in { from { transform: translateX(var(--hop-d)); } }
-@keyframes hop-dim-out { 48% { opacity: 1; } to { opacity: 0; } }
-@keyframes hop-dim-in { from { opacity: 0; } 30% { opacity: 1; } }
-@keyframes hop-nb { from { transform: translateX(var(--hop-d)); } }
-@keyframes hop-nb-out { 30% { opacity: 1; } to { opacity: 0; } }
-@keyframes hop-nb-in { from { opacity: 0; } 70% { opacity: 0; } }
+@keyframes hop-out { to { transform: translateX(calc(-1 * var(--hop-s, 1) * var(--hop-step))); } }
+@keyframes hop-in { from { transform: translateX(calc(var(--hop-s, 1) * var(--hop-step))); } }
+@keyframes hop-dim-out { 65% { opacity: 1; } to { opacity: 0; } }
+@keyframes hop-dim-in { from { opacity: 0; } 20% { opacity: 1; } }
 @keyframes hop-ceiling { from { transform: rotateX(-66deg) translateX(calc((var(--cam0, 1) - 1) * -6vw)); } }
-@keyframes hop-floor { from { transform: rotateX(64deg) translateX(calc((var(--cam0, 1) - 1) * -6vw)); } }
 @keyframes hop-lamp { from { translate: calc((var(--cam0, 1) - 1) * -6vw) 0; } }
 @keyframes sign-swing {
   0% { transform: none; }
-  16% { transform: rotate(calc(var(--hop-s, 1) * -6deg)); }
-  40% { transform: rotate(calc(var(--hop-s, 1) * 3.5deg)); }
-  62% { transform: rotate(calc(var(--hop-s, 1) * -1.8deg)); }
-  82% { transform: rotate(calc(var(--hop-s, 1) * .7deg)); }
+  16% { transform: rotate(calc(var(--hop-s, 1) * -3.5deg)); }
+  40% { transform: rotate(calc(var(--hop-s, 1) * 2deg)); }
+  62% { transform: rotate(calc(var(--hop-s, 1) * -1deg)); }
+  82% { transform: rotate(calc(var(--hop-s, 1) * .4deg)); }
   100% { transform: none; }
 }
 @keyframes sign-on {
-  0% { filter: brightness(.35); }
-  12% { filter: brightness(1.2); }
-  20% { filter: brightness(.4); }
-  32% { filter: brightness(1.1); }
-  38% { filter: brightness(.6); }
-  55%, 100% { filter: none; }
+  0% { opacity: .35; }
+  12%, 32%, 55%, 100% { opacity: 1; }
+  20% { opacity: .5; }
+  38% { opacity: .7; }
 }
-@keyframes sign-off { from { background: var(--sign-on); color: var(--sign-on-ink); box-shadow: 0 0 22px -2px color-mix(in srgb, var(--sign-on) 67%, transparent); } }
 @keyframes sign-wait { 50% { box-shadow: inset 0 0 0 1px var(--accent), 0 0 16px -4px var(--accent); color: var(--ink); } }
-@keyframes step-in { from { opacity: 0; transform: translateX(calc(var(--hop-s, 1) * 18px)); } }
 @keyframes step-nudge { to { transform: translateX(4px); } }
 @keyframes step-nudge-back { to { transform: translateX(-4px); } }

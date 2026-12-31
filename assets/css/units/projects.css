@@ -29,11 +29,11 @@
 /* The console's ring of light: four quadrants, the first player's is lit. */
 .rol {
   width: 24px; height: 24px; flex: none; border-radius: 50%;
-  background: conic-gradient(
-    transparent 0 6deg, var(--led-off) 0 84deg, transparent 0 96deg, var(--led-off) 0 174deg,
-    transparent 0 186deg, var(--led-off) 0 264deg, transparent 0 276deg, var(--led-ok) 0 354deg, transparent 0);
-  -webkit-mask: radial-gradient(circle, #000 0 4px, transparent 4.5px 7.5px, #000 8px);
-          mask: radial-gradient(circle, #000 0 4px, transparent 4.5px 7.5px, #000 8px);
+  position: relative; border: 4px solid var(--led-off); border-top-color: var(--led-ok);
+  transform: rotate(-45deg);
+}
+.rol::before {
+  content: ""; position: absolute; inset: 4px; background: var(--led-off); border-radius: 50%;
 }
 .u.off .rol { filter: grayscale(1) brightness(.5); }
 

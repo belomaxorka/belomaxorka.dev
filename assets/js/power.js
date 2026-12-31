@@ -194,8 +194,9 @@
       inlet(u);
       u.classList.add('has-psu'); // after htmx too: on settle it restores the unit's class from the response
     });
-    const first = supplied[0]?.querySelector(':scope > .psu');
-    cords = !first || !!first.offsetParent;
+    // Same breakpoint as power.css. Reading offsetParent here used to force a
+    // full layout of the new room before its network cards were even mounted.
+    cords = !supplied.length || !matchMedia('(max-width: 760px)').matches;
     // The UPS has one too, low on its left (the wall socket's side): its own cord is plugged in there (mainsAnchors).
     if (upsUnit()) inlet(upsUnit());
     powers().forEach((u) => paint(u, keyOf(u), false));
@@ -529,7 +530,11 @@
     const dx = o.x - r.outlet.x, dy = o.y - r.outlet.y;
     r.socket = s;
     r.outlet = o;
-    if (dx || dy) r.pts.forEach((p) => { p.x += dx; p.y += dy; p.px += dx; p.py += dy; });
+    if (r.plugged) {
+      r.len = len;
+      r.seg = len / n;
+      r.pts = rest(s, o, len, n);
+    } else if (dx || dy) r.pts.forEach((p) => { p.x += dx; p.y += dy; p.px += dx; p.py += dy; });
     return r;
   }
 
@@ -560,15 +565,16 @@
     for (const [k, r] of ropes) if (!seen.has(k)) { r.view?.g.remove(); ropes.delete(k); }
     // The room's floor and walls: a pulled plug lands on the raised floor instead of flying off the page.
     for (const r of ropes.values()) { r.floor = R.height - 34; r.right = R.width - 8; }
-    draw();
-    wake();
+    // Seated cords already have their final shape. Only free ends need physics.
+    for (const r of ropes.values()) update(r);
+    if ([...ropes.values()].some(r => !r.plugged)) wake();
   }
 
   // The rack arrived from the next one (assets/js/aisle.js): the cables keep moving the way it came and swing.
   function swing(dir) {
     if (!motion()) return;
     for (const r of ropes.values()) {
-      if (held(r)) continue;
+      if (r.plugged || held(r)) continue;
       const n = r.pts.length - 1;
       r.pts.forEach((p, i) => {
         if (i === 0 || i === n) return;
@@ -643,12 +649,12 @@
   }
 
   function draw() {
-    for (const r of ropes.values()) update(r);
+    for (const r of ropes.values()) if (!r.plugged) update(r);
   }
 
   const anim = Rack.loop(() => {
     let motion = 0;
-    for (const r of ropes.values()) motion += step(r);
+    for (const r of ropes.values()) if (!r.plugged) motion += step(r);
     return motion;
   }, draw, () => !!hand?.held);
 
@@ -681,6 +687,8 @@
 
   function plug(r) {
     r.plugged = true;
+    r.pts = rest(r.socket, r.outlet, r.len, r.n);
+    update(r);
     told(r.key, true);
     if (r.mains) { state.mains = true; save(); runBattery(); return; }
     delete state.unplugged[r.key];
@@ -711,9 +719,9 @@
   document.addEventListener('htmx:afterSwap', again);
   document.addEventListener('htmx:afterSettle', again);
 
-  // A small residual swing keeps both ends seated and needs no new layout.
+  // Only a loose lead swings when the rack comes to a stop.
   document.addEventListener('rack:landed', (e) => {
-    if (e.detail?.quiet || !e.detail?.dir || !motion()) return;
+    if (e.detail?.quiet || !e.detail?.dir || !motion() || ![...ropes.values()].some(r => !r.plugged)) return;
     swing(e.detail.dir);
     wake();
   });

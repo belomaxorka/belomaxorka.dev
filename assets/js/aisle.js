@@ -1,5 +1,5 @@
 // The aisle: the rack changes without a reload. Links to the row's racks (<html data-racks>), the arrow keys and a
-// swipe fetch the rack's page and swap #room; aisle.css moves the camera (View Transitions, or a copy of the old rack).
+// swipe fetch the rack's page and swap #room; aisle.css moves the two rack scenes together.
 // rack:swap: the new room is in place (detail.quiet: no animation); rack:landed: it has arrived (detail.dir, and
 // detail.quiet when the camera did not move: no animation, or a swap cut short by the next one). Without JS, or when
 // the fetch fails, a plain navigation.
@@ -68,12 +68,14 @@
     return !document.hidden && navigator.onLine !== false && !c?.saveData && !/2g/.test(c?.effectiveType);
   }
 
-  // One idle pass from home, not a polling loop. Prioritise the home rack's own assets.
+  // One idle pass per arrival. Prepare the return trip too, including a direct visit
+  // to /lab. A pending navigation or an older idle callback must not compete with it.
   function warm() {
-    if (here !== '/' || !canWarm()) return;
+    if (!canWarm()) return;
+    const at = here;
     const start = () => {
-      if (here !== '/' || !canWarm() || root.classList.contains('hop-wait')) return;
-      for (const path of order.slice(1, 3)) prepare(new URL(path, location.href), true);
+      if (at !== here || !canWarm() || root.classList.contains('hop-wait') || root.classList.contains('hop')) return;
+      for (const path of order.slice(0, 3)) prepare(new URL(path, location.href), true);
     };
     if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 350 });
     else setTimeout(start, 250);
@@ -90,7 +92,7 @@
   function anticipate(e) {
     if (e.type === 'pointerover' && e.pointerType !== 'mouse') return;
     const a = e.target.closest?.('#aisle a[href]');
-    if (!a || a.contains(e.relatedTarget) || !canWarm() || here !== '/') return;
+    if (!a || a.contains(e.relatedTarget) || !canWarm()) return;
     prepare(new URL(a.href), true);
   }
   document.addEventListener('pointerover', anticipate);
@@ -141,15 +143,25 @@
     if (id !== job) return;
     ctl = null;
     wait(-1);
+    // The loaded scripts own the room for the lifetime of this tab. A new release
+    // needs a full navigation once, before mounting its markup on an old runtime.
+    if (page.assets !== assets) {
+      if (push) location.assign(url.href);
+      else location.replace(url.href);
+      return;
+    }
     const dest = page.url.pathname + page.url.search;
-    // A skipped View Transition still invokes its update callback. Commit the URL only
-    // when the matching room actually replaces the old one.
+    // Commit the URL only when the matching room actually replaces the old one.
     hop(shown(), to, url, (quiet) => {
       if (push) history.pushState({ rack: dest }, '', dest + url.hash);
       here = dest;
       swap(page.doc, quiet);
     });
   }
+
+  const versions = doc => [...doc.head.querySelectorAll('link[rel="stylesheet"][href^="/assets/"],script[src^="/assets/"]')]
+    .map(el => el.getAttribute('src') || el.getAttribute('href')).join('\n');
+  const assets = versions(document);
 
   // Preload visible images without blocking navigation on a slow cover or avatar.
   async function load(url, signal, priority = 'auto') {
@@ -161,9 +173,11 @@
     if (!doc.getElementById('room') || !doc.getElementById('rack')) throw new Error('not a rack page');
     for (const img of doc.querySelectorAll('#rack :is(.photo img, img.tray)[src]:not([loading="lazy"])')) {
       const i = new Image();
+      if (img.sizes) i.sizes = img.sizes;
+      if (img.srcset) i.srcset = img.srcset;
       i.src = img.getAttribute('src');
     }
-    return { doc, url: final };
+    return { doc, url: final, assets: versions(doc) };
   }
 
   // While it loads: the sign we are going to blinks, the arrow nudges (aisle.css, .pending).
@@ -188,7 +202,7 @@
     if (!Rack.motion()) { scrollTo(0, 0); return Promise.resolve(); }
     return new Promise((done) => {
       const me = rising = { done };
-      me.stop = Rack.tween(Math.min(420, 160 + y0 / 8), (k) => scrollTo(0, y0 * (1 - k)), () => { if (rising === me) rising = null; done(); });
+      me.stop = Rack.tween(Math.min(240, 100 + y0 / 10), (k) => scrollTo(0, y0 * (1 - k)), () => { if (rising === me) rising = null; done(); });
     });
   }
 
@@ -211,7 +225,7 @@
     doc.head.querySelectorAll(HEAD).forEach((n) => document.head.insertBefore(n, anchor));
     olds.forEach((n) => n.remove());
     const pal = doc.getElementById('cover-palette'), mine = document.getElementById('cover-palette');
-    if (pal && mine) mine.textContent = pal.textContent;
+    if (pal && mine && pal.textContent !== mine.textContent) mine.textContent = pal.textContent;
     for (const { name, value } of [...doc.documentElement.attributes]) {
       if (!OWN.has(name) && root.getAttribute(name) !== value) root.setAttribute(name, value);
     }
@@ -226,11 +240,10 @@
     document.dispatchEvent(new CustomEvent('rack:swap', { detail: { quiet } }));
   }
 
-  // After the swap: the old sign goes dark (.was), the focus goes where it was (an arrow or a sign), and screen
+  // After the swap: the focus goes where it was (an arrow or a sign), and screen
   // readers hear which rack this is.
   let live = null;
-  function settle(from, focus, url) {
-    signs().find((a) => indexOf(pathOf(a)) === from && !a.hasAttribute('aria-current'))?.classList.add('was');
+  function settle(focus, url) {
     if (focus) (focus !== 'sign' && $(`#aisle a.step.${focus}`) || $('#aisle .signs a[aria-current]'))?.focus({ preventScroll: true });
     if (url.hash) reveal(url);
     const a = $('#aisle .signs a[aria-current]'), nav = $('#aisle');
@@ -251,53 +264,36 @@
   };
 
   // ---------- the camera ----------
-  const VARS = ['--hop-d', '--hop-s', '--cam0'];
-  const CLASSES = ['hop', 'hop-vt', 'hop-fwd', 'hop-back', 'hop-signs'];
-  let run = null; // the swap moving now: { dir, vt, ghost, timers, landed }
+  const CLASSES = ['hop', 'hop-back', 'hop-signs'];
+  let run = null;
 
   function hop(from, to, url, update) {
     const dir = Math.sign(to - from), focus = focusOf();
-    if (!Rack.motion() || !dir || !$('#rack') || !CSS.supports('grid-template-rows', 'subgrid')) {
+    if (document.hidden || !Rack.motion() || !dir || !$('#rack') || !CSS.supports('grid-template-rows', 'subgrid')) {
       update(true);
-      settle(from, focus, url);
+      settle(focus, url);
       document.dispatchEvent(new CustomEvent('rack:landed', { detail: { dir, quiet: true } }));
       return;
     }
-    // The row's step: from this rack to its neighbour in the hall; no neighbours in sight (a narrow screen): the
-    // rack's width and the aisle.
-    const room = $('#room'), rack = $('#rack'), nb = $('#room .hall .nb.r');
-    const K = rack.getBoundingClientRect();
-    const nbOn = nb && getComputedStyle(nb).display !== 'none';
-    const D = nbOn ? nb.getBoundingClientRect().left + nb.offsetWidth / 2 - (K.left + K.width / 2) : K.width + 28;
-    root.style.setProperty('--hop-d', dir * Math.round(D) + 'px');
-    root.style.setProperty('--hop-s', dir);
-    root.style.setProperty('--cam0', room.style.getPropertyValue('--cam') || from + 1);
-    const me = run = { dir, timers: [], landed: false };
-    const move = () => {
-      if (run !== me) return;
-      me.moved = true;
-      update(false);
-      if (me.ghost) $('#room').append(me.ghost);
-      root.classList.add('hop', dir > 0 ? 'hop-fwd' : 'hop-back', 'hop-signs');
-      settle(from, focus, url);
-    };
-    if (document.startViewTransition) {
-      root.classList.add('hop-vt');
-      me.vt = document.startViewTransition(move);
-      me.vt.ready.catch(() => {}); // hidden tab or another click
-      me.vt.updateCallbackDone.catch(() => { if (run === me) location.href = url.href; });
-      me.vt.finished.then(() => land(me), () => land(me));
-    } else {
-      me.ghost = ghost(room, rack);
-      move();
-      // Wait for the real end of the animation, even if the first frame was late.
-      const leaving = me.ghost.getAnimations().find((a) => a.animationName === 'hop-out');
-      if (leaving) leaving.finished.then(() => land(me), () => land(me));
-      else land(me);
-    }
+    const room = $('#room'), rack = $('#rack');
+    const cam = room.style.getPropertyValue('--cam') || from + 1;
+    // Native page snapshots can block the first frame on a cold GPU. Keep
+    // one inert outgoing surface and slide it alongside the live rack.
+    const me = run = { dir, ghost: ghost(room, rack), landed: false };
+    update(false);
+    if (run !== me) return;
+    $('#room').append(me.ghost);
+    $('.hall .ceiling')?.style.setProperty('--cam0', cam);
+    if (dir < 0) root.classList.add('hop-back');
+    root.classList.add('hop');
+    settle(focus, url);
+    const leaving = me.ghost.getAnimations?.().find((a) => a.animationName === 'hop-out');
+    if (leaving) leaving.finished.then(() => land(me), () => land(me));
+    else land(me);
   }
 
-  // Without View Transitions keep a single inert copy of the outgoing rack and all its cable layers.
+  // The old duct keeps its own ceiling offset. Packet animations don't clone:
+  // their bare elements would leave a bright dot at the origin of the layer.
   function ghost(room, rack) {
     const R = room.getBoundingClientRect(), K = rack.getBoundingClientRect();
     const g = rack.parentElement.cloneNode(true);
@@ -306,6 +302,8 @@
     g.setAttribute('x-ignore', '');
     g.inert = true;
     g.style.height = R.height + 'px';
+    g.style.setProperty('--cam-x', getComputedStyle(room).getPropertyValue('--cam-x'));
+    g.querySelector('.packets')?.remove();
     Object.assign(g.querySelector('.rack').style, {
       position: 'absolute', margin: '0', left: K.left - R.left + 'px', top: K.top - R.top + 'px', width: K.width + 'px',
     });
@@ -321,14 +319,14 @@
     if (run !== me || me.landed) return;
     me.landed = true;
     me.ghost?.remove();
-    root.classList.remove('hop', 'hop-vt');
+    root.classList.remove('hop');
+    root.classList.add('hop-signs');
     document.dispatchEvent(new CustomEvent('rack:landed', { detail: { dir: me.dir } }));
-    me.timers.push(setTimeout(() => { if (run === me) clean(); }, 1100));
+    me.timer = setTimeout(() => { if (run === me) clean(); }, 750);
   }
 
   function clean() {
     CLASSES.forEach((c) => root.classList.remove(c));
-    VARS.forEach((v) => root.style.removeProperty(v));
     run = null;
   }
 
@@ -336,16 +334,15 @@
   function stop() {
     const me = run;
     if (!me) return;
-    me.timers.forEach(clearTimeout);
-    me.vt?.skipTransition();
+    clearTimeout(me.timer);
     me.ghost?.remove();
     clean();
-    if (!me.landed && me.moved) document.dispatchEvent(new CustomEvent('rack:landed', { detail: { dir: me.dir, quiet: true } }));
+    if (!me.landed) document.dispatchEvent(new CustomEvent('rack:landed', { detail: { dir: me.dir, quiet: true } }));
   }
 
   // Back and forward in the history: the same camera, the other way. Not a rack's address: load it.
   addEventListener('popstate', () => {
-    if (location.pathname + location.search === here && !root.classList.contains('hop-wait') && (!run || run.moved)) return;
+    if (location.pathname + location.search === here && !root.classList.contains('hop-wait')) return;
     if (indexOf(location.pathname) < 0) { location.reload(); return; }
     go(new URL(location.href), { push: false });
   });

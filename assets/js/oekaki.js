@@ -24,7 +24,10 @@ document.addEventListener('alpine:init', () => {
     redoN: 0,
     tooBig: false,
 
-    init() {
+    // The pad is normally closed. Avoid allocating the canvas, copying its first
+    // bitmap and resolving the colour palette on every visit to the home rack.
+    preparePad() {
+      if (this.g) return;
       // Besides the base palette, the rack's colours: the LCD (it changes with the track's cover) and the accent.
       const rack = ['--lcd', '--accent'].map((v) => this.hex(v)).filter(Boolean);
       this.colors = [...new Set([...BASE, ...rack])];
@@ -40,6 +43,8 @@ document.addEventListener('alpine:init', () => {
       c.addEventListener('pointerup', (e) => this.up(e));
       c.addEventListener('pointercancel', (e) => this.up(e));
       c.addEventListener('contextmenu', (e) => e.preventDefault());
+    },
+    init() {
       this.onKey = (e) => this.key(e);
       addEventListener('keydown', this.onKey);
       // The KVM lost power (assets/js/power.js, the unit turns inert): finish the stroke, leave full screen. What was
@@ -118,6 +123,8 @@ document.addEventListener('alpine:init', () => {
       if (typeof d.drawing !== 'string' || !d.drawing.startsWith('data:image/png;base64,')) return;
       const img = new Image();
       img.onload = () => {
+        if (this.gone) return;
+        this.preparePad();
         this.g.globalCompositeOperation = 'source-over';
         this.g.drawImage(img, 0, 0, W, H);
         this.commit(); // undo still goes back to the blank canvas
@@ -127,7 +134,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     // ---------- buttons ----------
-    toggle() { this.open = !this.open; if (!this.open) this.setFull(false); },
+    toggle() { this.preparePad(); this.open = !this.open; if (!this.open) this.setFull(false); },
     use(tool) { this.tool = tool; },
     isTool(tool) { return this.tool === tool; },
     pick(c) { this.color = c; if (this.tool === 'eraser') this.tool = 'brush'; },

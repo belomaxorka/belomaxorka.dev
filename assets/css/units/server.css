@@ -107,7 +107,17 @@
 @media (prefers-reduced-motion: no-preference) { .keys-btn i { transition: transform .2s; } }
 .status-col.open .keys-btn i { transform: rotate(180deg); }
 .keys-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.asset-tag .bars { height: 12px; background: repeating-linear-gradient(90deg, #15161a 0 1px, transparent 1px 3px, #15161a 3px 5px, transparent 5px 6px, #15161a 6px 7px, transparent 7px 9px); }
+.asset-tag .bars {
+  height: 12px;
+  background: repeating-linear-gradient(90deg, #15161a 0 1px, transparent 1px 3px),
+              repeating-linear-gradient(90deg, #15161a 0 2px, transparent 2px 9px);
+}
+
+/* Keep the letters solid during the slide. The glint starts its usual
+   delay once the camera is at rest. */
+html.hop .glint { background: none; color: var(--ink); animation: none; }
+html.hop .glint i { display: none; }
+html.hop .asset-tag { transform: none; }
 
 /* On the full 4U face, centre the album, nameplate and key labels on the same axis. */
 @media (min-width: 1032px) {

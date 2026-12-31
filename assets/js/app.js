@@ -437,7 +437,7 @@
     const capacity = parseInt(style.getPropertyValue('--capacity'), 10) || 0;
     const units = [...body.querySelectorAll(':scope > .u')];
     // Keep the room tall during measurement so the browser doesn't scroll away from its foot.
-    const room = body.closest('.room');
+    const room = scrollY > 0 ? body.closest('.room') : null;
     if (room) room.style.minHeight = room.offsetHeight + 'px';
     units.forEach(u => { u.style.minHeight = ''; });
     // Read the unrounded CSS heights before writing any. Even a fraction of a pixel left over

@@ -175,6 +175,7 @@
   // The rack was swapped without a reload (assets/js/aisle.js): the fallen stickers stayed in the old room. One still
   // in the air lands where it was: back at that rack, it is on the floor. Saved only then (the half hour counts from a change).
   document.addEventListener('rack:swap', () => {
+    if (!live.size) return;
     const w = room()?.offsetWidth || 1, old = (all[shown] ||= {});
     let changed = false;
     for (const [key, s] of live) {
