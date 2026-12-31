@@ -315,7 +315,10 @@
     Alpine.data('pull', () => ({
       init() {
         const box = document.getElementById('drawer-' + this.$el.dataset.unit);
-        if (box) this.$el.setAttribute('aria-expanded', String(box.classList.contains('open')));
+        if (box) {
+          this.$el.setAttribute('aria-controls', box.id);
+          this.$el.setAttribute('aria-expanded', String(box.classList.contains('open')));
+        }
       },
       toggle() {
         const el = this.$el, name = el.dataset.unit, box = document.getElementById('drawer-' + name);
@@ -334,16 +337,38 @@
         // button), so keep the drawer here.
         const el = this.box = this.$root;
         this.handle()?.setAttribute('aria-expanded', 'true');
-        el.addEventListener('drawer:shut', () => this.shut());
-        // It slides out by itself (CSS @starting-style); lay the rack out now and once it is out.
-        const layout = () => document.dispatchEvent(new Event('rack:layout'));
-        layout();
-        el.addEventListener('transitionend', layout, { once: true });
+        // htmx restores the server's class attribute when it settles the replacement.
+        el.dataset.floating = '';
+        // One tray out at a time. A click or keyboard focus behind it retracts it without stealing focus.
+        const events = this.events = new AbortController();
+        const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: events.signal });
+        listen(el, 'drawer:shut', e => this.shut(!e.detail?.quiet));
+        el.parentElement.querySelectorAll(':scope > .drawer[data-floating]').forEach(other => {
+          if (other !== el) other.dispatchEvent(new CustomEvent('drawer:shut', { detail: { quiet: true } }));
+        });
+        const outside = e => {
+          if (!el.contains(e.target) && !this.handle()?.contains(e.target)) this.shut(false);
+        };
+        listen(document, 'pointerdown', outside);
+        listen(document, 'focusin', outside);
+        listen(document, 'keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) this.shut(); });
+        const slide = el.firstElementChild;
+        const detail = slide.querySelector('.detail') || slide;
+        detail.tabIndex = 0;
+        if (document.activeElement === this.handle()) {
+          detail.focus({ preventScroll: true });
+          slide.scrollIntoView({ block: 'nearest', behavior: motion() ? 'smooth' : 'instant' });
+        }
+      },
+      destroy() {
+        this.events?.abort();
       },
       // The handle now: a poll may have swapped the unit, and the handle with it, while the drawer was out.
       handle() { return document.querySelector(`.pull[data-unit="${this.box.id.replace('drawer-', '')}"]`); },
-      shut() {
+      shut(restore = true) {
         const el = this.box;
+        if (el.classList.contains('closing')) return;
+        this.events.abort();
         // Opened by ?open=<unit> (no JS drawer at first): the address goes back to the rack's, without a reload.
         const back = el.querySelector('.shut')?.getAttribute('href')?.split('#')[0];
         const done = () => {
@@ -356,12 +381,10 @@
           const handle = this.handle();
           if (handle) {
             handle.setAttribute('aria-expanded', 'false');
-            handle.focus({ preventScroll: true });
+            if (restore) handle.focus({ preventScroll: true });
           }
-          document.dispatchEvent(new Event('rack:layout'));
         };
         if (!motion()) return done();
-        el.style.minHeight = '';
         el.classList.add('closing');
         el.addEventListener('transitionend', done, { once: true });
         setTimeout(done, 450);
@@ -369,34 +392,42 @@
     }));
   });
 
-  // ---------- unit heights in whole slots, the rail numbers ----------
-  // A slot (--U, tokens.css) is half a rack unit: the units' heights go by slots, the rails count whole units from the
-  // bottom, as racks do. A pulled-out drawer takes space in the rack too: it counts as a unit. The rack is --slots
-  // tall (rack.css), more only when its units do not fit; the plates (.plates) take what the units leave.
+  // A chassis always starts and ends on a whole U. Proxmox guests are modules in one chassis:
+  // they may use half U internally, with any spare half going to its last module. Drawers slide
+  // out in front of the rack and never move the mounting points.
   function snap() {
     const body = Rack.body();
     if (!body) return;
-    const U = parseFloat(getComputedStyle(body).getPropertyValue('--U'));
-    const units = [...body.querySelectorAll(':scope > .u, :scope > .drawer.open')];
-    // Measured, the units are their own height and the page is shorter for a moment: at its bottom the browser would
-    // scroll the visitor up by that much, and not every browser puts them back. So the room keeps its height meanwhile.
+    const style = getComputedStyle(body);
+    const slot = parseFloat(style.getPropertyValue('--U'));
+    const capacity = parseInt(style.getPropertyValue('--capacity'), 10) || 0;
+    const units = [...body.querySelectorAll(':scope > .u')];
+    // Keep the room tall during measurement so the browser doesn't scroll away from its foot.
     const room = body.closest('.room');
     if (room) room.style.minHeight = room.offsetHeight + 'px';
-    // Clear, measure, then write: a write between two measurements would make each one lay the page out again.
     units.forEach(u => { u.style.minHeight = ''; });
-    const heights = units.map(u => Math.ceil((u.offsetHeight - 1) / U));
-    units.forEach((u, i) => { if (!u.classList.contains('closing')) u.style.minHeight = heights[i] * U + 'px'; });
+    // Read the unrounded CSS heights before writing any. Even a fraction of a pixel left over
+    // would move the seams away from the graduations and cut a plate short.
+    const heights = units.map(u => parseFloat(getComputedStyle(u).height) || 0);
+    let used = 0;
+    units.forEach((u, i) => {
+      let slots = Math.ceil(heights[i] / slot);
+      const shared = u.classList.contains('ct') && u.nextElementSibling?.classList.contains('ct');
+      if (!shared) slots += (used + slots) % 2;
+      if (slots) u.style.minHeight = slots * slot + 'px';
+      used += slots;
+    });
     if (room) room.style.minHeight = '';
-    const total = Math.max(heights.reduce((a, n) => a + n, 0), parseInt(getComputedStyle(body).getPropertyValue('--slots'), 10) || 0);
+    const total = Math.max(used / 2, capacity);
     body.querySelectorAll('.rail').forEach(rail => {
-      if (rail.dataset.n === `${total}x${U}`) return;
-      rail.dataset.n = `${total}x${U}`;
-      rail.querySelectorAll('.n').forEach(n => n.remove());
-      for (let i = 1; i * 2 <= total; i++) { // half a unit left over at the top has no number
+      if (rail.dataset.n === `${total}x${slot}`) return;
+      rail.dataset.n = `${total}x${slot}`;
+      rail.replaceChildren();
+      for (let i = 1; i <= total; i++) {
         const n = document.createElement('span');
         n.className = 'n';
         n.textContent = i;
-        n.style.top = (total - 2 * i + 1) * U + 'px';
+        n.style.top = (2 * (total - i) + 1) * slot + 'px';
         rail.appendChild(n);
       }
     });
@@ -404,7 +435,7 @@
 
   // ---------- network cables ----------
   // Patch cords from the ring's jacks through the brush into the switch's top row; each unit's card up the left organiser
-  // to the bottom row; the router's WAN as fibre through the roof (other racks: fibre from the switch's SFP). One SVG
+  // to the bottom row; the router's WAN and the switches' SFP+ fibres through the roof. One SVG
   // over the room; clicks pass through.
   const RING = ['#e0b93a', '#3a7bd5', '#e0b93a', '#e0b93a'];
   const GUEST = '#c9ccd2';  // the cords of the guests online (assets/js/live.js)
@@ -546,7 +577,9 @@
     // the switch's top row, as many as fit (none on a phone, none without the internet). A new one is .fresh.
     const guests = Rack.reached() ? +document.documentElement.dataset.guests || 0 : 0;
     const free = rack.querySelector('.patch .pp-free');
-    const spare = free && free.offsetParent ? [...free.querySelectorAll('.jack')].filter(j => j.offsetParent).map(box).filter(j => j.b <= box(free).b) : [];
+    // On the 24-port face the spares have two rows; leave the bottom row's numbers clear.
+    const edge = free?.offsetParent ? box(free).b : 0;
+    const spare = edge ? [...free.querySelectorAll('.jack')].filter(j => j.offsetParent).map(box).filter(j => j.b <= edge && edge - j.b < 8) : [];
     let g = 0;
     for (let n = 9; g < guests && g < spare.length; g++, n += 2) {
       const t = port(n);
@@ -565,7 +598,7 @@
     }
     drawnGuests = g;
 
-    // Fibre (the router's WAN or the switch's uplink): up into the brush under the switch, left along it into the
+    // Fibre (the router's WAN or the switch's SFP+): into the brush under the switch, left along it into the
     // vertical organiser, up along it through the roof entry to the trays. Data runs on the left, power on the right.
     const vmEl = rack.querySelector('#rack-body > .vm');
     // The brush under the switch, if it is on screen (a phone has none: network.css).
@@ -574,11 +607,11 @@
     // marks or with the duct below the roof, straight up. The tail runs from the jack to the brush.
     // Without the organiser (narrow: network.css) the router's WAN goes out of its jack's top left, over the router's
     // name, and up the rack's left side; the switch's uplink would cross its ports, so it has none there.
-    const fiber = (key, from, color, label, port = null) => {
+    const fiber = (key, from, color, label, port = null, lane = 0) => {
       const side = !!vmEl?.offsetParent;
       if (!side && key !== 'wan') return;
-      const x = side ? box(vmEl).x + box(vmEl).w - 4 : box(rack).x - 5;
-      const y = side ? (lowEl ? box(lowEl).cy + 6 : from.y - 14) : from.y - 4;
+      const x = side ? box(vmEl).r - 2 - lane * 4.5 : box(rack).x - 5;
+      const y = side ? (lowEl ? box(lowEl).cy + 11 + lane * 4 : from.y - 14) : Math.min(from.y - 4, box(rtr).cy - 12);
       const marks = [...document.querySelectorAll('.hall .mark')].filter(m => m.offsetParent).map(box);
       const j = marks.reduce((a, m) => (!a || Math.abs(m.cy - 40) < Math.abs(a.cy - 40) ? m : a), null);
       const r = 14, s = j && Math.sign(j.cx - x) || 1;
@@ -586,11 +619,11 @@
         ? `L${x} ${j.cy + r} Q${x} ${j.cy}, ${x + s * r} ${j.cy} L${j.cx} ${j.cy}`
         : `C${x} ${cap.y - 16}, ${x} ${cap.y - 30}, ${x} -10`;
       const tail = side
-        ? [{ x: from.cx, y: from.y + 2 }, { x: from.cx, y: y + 8 }, { x: from.cx - 10, y }, { x: from.cx - 24, y }]
+        ? [{ x: from.cx, y: port ? from.b - 2 : from.y + 2 }, { x: from.cx, y: port ? y - 8 : y + 8 }, { x: from.cx - 10, y }, { x: from.cx - 24, y }]
         : [{ x: from.cx, y: from.y + 2 }, { x: from.cx, y: y - 4 }, { x: from.cx - 6, y }, { x: from.cx - 16, y }];
       const up = side ? `C${x + 4} ${y}, ${x} ${y - 6}, ${x} ${y - 18}` : `Q${x} ${y}, ${x} ${y - 8}`;
-      pullable(key, key, port, from, color, 3, tail, `L${x + (side ? 14 : 8)} ${y} ${up} L${x} ${cap.y + 4} ${top}`);
-      if (j && j.cy < cap.y - 30) {
+      pullable(key, port ? 'uplink' : 'wan', port, from, color, 3, tail, `L${x + (side ? 14 : 8)} ${y} ${up} L${x} ${cap.y + 4} ${top}`);
+      if (!lane && j && j.cy < cap.y - 30) {
         const n = marks[Math.max(0, marks.indexOf(j) - 1)];
         const len = Math.hypot(n.cx - j.cx, n.cy - j.cy) || 1;
         const ux = (n.cx - j.cx) / len * 11, uy = (n.cy - j.cy) / len * 11, vx = -uy * .6, vy = ux * .6;
@@ -622,6 +655,10 @@
         seat(svg, p, LAN);
         used.add(n);
       }
+      // Separate lanes to the shared roof entry. Each plug at R1 belongs to just one other rack.
+      tor.querySelectorAll('.sfp-port[data-peer]').forEach((port, i) => {
+        if (port.offsetParent) fiber('to-' + port.dataset.peer, box(port.querySelector('.sfp')), UPFIBER, '', port, i + 1);
+      });
       fiber('wan', box(rtr.querySelector('[data-port="wan"]')), FIBER, svg.dataset.uplink);
     } else {
       // The other racks: fibre from the switch's SFP towards R1; the SFP's lamp is its port's.
@@ -637,17 +674,17 @@
     const nics = [...rack.querySelectorAll('#rack-body > .u > .nic')];
     // Across through the brush organiser under the switch (if there is one), otherwise right under the switch.
     const low = lowEl ? box(lowEl) : null;
-    const yBase = low ? low.cy - 6 : box(tor).b + 6;
+    const yBase = low ? low.cy - 20 : box(tor).b + 6;
     nics.forEach((nic, i) => {
       const u = nic.parentElement, n = bottom();
       if (!n) { cords.loose.push(keyOf(u)); return; }
       used.add(n);
       const j = box(nic.querySelector('.jack')), p = box(port(n).querySelector('.jack'));
       const x = lane.x + 4 + (i % 6) * 2.2;              // the cords side by side in the organiser, not on top of each other
-      const y = yBase + (i % 6) * 2.4;                   // and across, each in its own lane
+      const y = yBase + (i % 6) * 2;                     // and across, each in its own lane
       const color = u.dataset.vlan === 'mgmt' ? MGMT : DATA; // the management network's cords are purple
       // The tail runs from the network card to the organiser. Grab slightly right of the jack: the drawer's handle is on the ear.
-      const tail = [{ x: j.x + 2, y: j.cy }, { x: j.x - 14, y: j.cy }, { x: x + 10, y: j.cy }, { x, y: j.cy - 12 }];
+      const tail = [{ x: j.x + 2, y: j.cy }, { x: j.x - 14, y: j.cy }, { x: x + 10, y: j.cy - 26 }, { x, y: j.cy - 32 }];
       pullable(keyOf(u), 'nic', port(n), j, color, 2.4, tail, `L${x} ${y + 10} C${x} ${y}, ${x + 6} ${y}, ${x + 14} ${y} L${p.cx - 12} ${y} C${p.cx - 3} ${y}, ${p.cx} ${y - 4}, ${p.cx} ${p.b - 3}`, { x: j.cx + 6, y: j.cy, r: 13 });
       seat(svg, p, color);
     });

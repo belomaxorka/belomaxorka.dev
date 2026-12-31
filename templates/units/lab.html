@@ -2,7 +2,7 @@
 
 {{/* The host: CPU, memory, uptime, how many guests run. */}}
 {{define "unit-pve"}}
-<section class="u pve" style="--h:3" aria-labelledby="pve-h" data-key="pve" data-power data-net="lan" data-feed="proxmox">
+<section class="u pve" style="--h:4" aria-labelledby="pve-h" data-key="pve" data-power data-net="lan" data-feed="proxmox">
   <div class="face">
     <div class="ident">
       <span class="silk">proxmox ve · {{t "lab.host"}}</span>
@@ -21,7 +21,8 @@
 </section>
 {{end}}
 
-{{/* A unit per container; CPU is the share of its own cores, as Proxmox shows it. */}}
+{{/* One chassis for the guests. The modules stay rack siblings so each follows its host's power and link.
+     CPU is the share of the guest's own cores, as Proxmox shows it. */}}
 {{define "unit-guests"}}
 {{with .Lab}}{{if .OK}}
 {{range .Guests}}

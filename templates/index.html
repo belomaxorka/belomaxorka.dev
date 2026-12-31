@@ -39,7 +39,7 @@
 
 {{/* A rack still being mounted: blanks and a sign. */}}
 {{define "stub"}}
-<div class="u blank stub-note" style="--h:3">
+<div class="u blank stub-note" style="--h:4">
   <div class="face"><p class="lcd two">{{t "rack.stub"}}<br><span class="d">{{t (print "rack." .Rack.ID ".sub")}}</span></p></div>
 </div>
 <div class="u blank free" style="--h:4" aria-hidden="true"><div class="face"></div></div>
@@ -48,7 +48,7 @@
 {{/* A pulled-out unit: detail-<name> and the "push back" handle; data-nolink and data-nonet are shown instead
      while the unit is offline (net.js). */}}
 {{define "drawer"}}
-<div class="drawer open" id="drawer-{{.Open}}" x-data="drawer" @keydown.escape="shut()">
+<div class="drawer open" id="drawer-{{.Open}}" x-data="drawer">
   <div class="slide" data-nolink="{{t "net.lost"}}" data-nonet="{{t "net.nointernet"}}">
     {{detail .Open .}}
     <a class="key shut" href="{{.Rack.Path}}#unit-{{.Open}}" @click.prevent="shut()">{{t "drawer.shut"}}</a>

@@ -21,7 +21,7 @@ a.b88:hover, a.b88:focus-visible { transform: translateY(-2px); }
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
           mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
 }
-.belt.run::-webkit-scrollbar { display: none; }
+.belt.run:not(:has(+ .more[open]))::-webkit-scrollbar { display: none; }
 .more { flex: none; }
 .more > summary { list-style: none; width: max-content; min-height: 28px; padding-block: 6px; font-size: 11px; }
 .more > summary::-webkit-details-marker { display: none; }
@@ -29,7 +29,11 @@ a.b88:hover, a.b88:focus-visible { transform: translateY(-2px); }
 .more[open] .m-all, .more:not([open]) .m-less { display: none; }
 .more[open] .ic { transform: rotate(180deg); }
 .strip .face:has(> .more[open]) { flex-wrap: wrap; justify-content: space-between; row-gap: 8px; padding-block: 8px; }
-.strip .face:has(> .more[open]) > .belt { order: 1; flex-basis: 100%; -webkit-mask-image: none; mask-image: none; }
+/* Leave room for the label and the toggle. The wall scrolls within this 2U tray. */
+.strip .face:has(> .more[open]) > .belt {
+  order: 1; flex-basis: 100%; max-height: calc(2 * var(--ru) - 56px); overflow-y: auto; scrollbar-width: thin;
+  -webkit-mask-image: none; mask-image: none;
+}
 .strip .face:has(> .more[open]) .wall { flex: 1 1 0; min-width: 0; flex-wrap: wrap; }
 .strip .face:has(> .more[open]) .copy { display: none; }
 @supports not selector(:has(*)) { .more { display: none; } }

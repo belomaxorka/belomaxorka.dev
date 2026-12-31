@@ -12,9 +12,8 @@
 /* The neighbours' names are the ring's: a long one is cut with an ellipsis (the hint has it whole) so the row holds. */
 .pp-ports .ring .nm { display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
 .pp-ports .ring .sh { display: none; }
-/* The free jacks take what is left of the row, a jack every 28 px as on a real panel, and only as many as fit: the
-   rest land in rows of no height, out of sight, so a long name never pushes jacks to a second row (app.js hangs the
-   guests' cords on the visible ones). Narrower than a jack, the strip shows none; on a phone there is none. */
+/* On a wide screen the four webring links and all twenty spare jacks fit on a 1U face. A smaller panel
+   shows only as many spares as fit, without a port count. The guests' cords use the bottom row (app.js). */
 .pp-free {
   display: grid; grid-template-columns: repeat(auto-fill, 28px); grid-template-rows: auto; grid-auto-rows: 0;
   justify-items: start; overflow: hidden; padding-top: 1px; margin-top: -1px;
@@ -24,12 +23,19 @@
 /* A container keeps the panel's counter out (Chrome): the free jacks count on from the ring's four by themselves. */
 .pp-free .port:first-child { counter-reset: port 4; }
 @container (width < 22px) { .pp-free .port { display: none; } }
+@media (min-width: 1000px) {
+  .pp-id .silk { max-width: 12ch; line-height: 1.4; }
+  .pp-ports { display: grid; column-gap: 10px; flex-basis: 0; grid-template-columns: minmax(0, 1fr) max-content max-content minmax(0, 1fr) 274px; }
+  .pp-ports .ring .tape { display: flex; gap: .3em; min-width: 0; letter-spacing: .06em; }
+  .pp-free { grid-template-columns: repeat(10, 22px); grid-template-rows: repeat(2, 30px); gap: 4px 6px; }
+}
+@media (max-width: 999px) { .pp-count { display: none; } }
 @media (max-width: 860px) { .pp-free { display: none; } }
 
 /* ---------- brush organiser ---------- */
 .brush .face { gap: 14px; padding-block: 6px; }
 .brush .slot {
-  flex: 1; height: 18px; border-radius: 9px; background: var(--hole); position: relative; overflow: hidden;
+  flex: 1; height: 42px; border-radius: 9px; background: var(--hole); position: relative; overflow: hidden;
   box-shadow: inset 0 0 0 2px #000, 0 1px 0 var(--panel-hi);
 }
 .brush .slot::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #2a2d32 0 1px, transparent 1px 3px); }
@@ -45,6 +51,7 @@
   .pp-ports .ring { gap: 5px; }
   .pp-ports .ring .tape { padding-inline: 5px; letter-spacing: .06em; }
   .pp-ports .ring .nm, .pp-ports .ring.rnd { display: none; }
+  .pp-ports .ring.rnd + .ring { counter-set: port 3; } /* The next neighbour keeps jack 4. */
   .pp-ports .ring .sh { display: inline; }
 }
 
@@ -60,11 +67,15 @@
 .tp .jack { width: 20px; height: 15px; }
 .tp .jack::after { left: 3px; right: 3px; top: 2px; }
 .tor-sfp { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.sfp-port { display: grid; justify-items: center; gap: 1px; }
+.sfp-port { display: grid; justify-items: center; gap: 1px; position: relative; }
+.sfp-port[data-to]::before {
+  content: attr(data-to); position: absolute; bottom: calc(100% + 3px);
+  font: 500 9px/1 var(--f-silk); text-transform: uppercase; color: var(--num);
+}
 .sfp { width: 26px; height: 14px; border-radius: 1px; background: var(--hole); box-shadow: inset 0 0 0 2px #2a2d32; flex: none; }
 .tor .leds, .rtr .leds { display: grid; gap: 4px; }
-.rtr .leds { grid-auto-flow: column; column-gap: 10px; } /* pwr, wan, lan: a row, so the router stays one slot */
-@media (max-width: 760px) { .tp:nth-child(n + 9) { display: none; } .tor-sfp { display: none; } }
+.rtr .leds { grid-auto-flow: column; column-gap: 10px; }
+@media (max-width: 760px) { .tp:nth-child(n + 9), .tor-sfp, .tor .tor-id .silk { display: none; } }
 
 /* ---------- router ---------- */
 .rtr-ports { display: flex; align-items: center; gap: 6px; }
@@ -106,7 +117,7 @@
 @media (max-width: 560px) {
   .tor .leds, .rtr .leds, .rtr-ports .silk, .tor-id .silk { display: none; }
   .tor .face, .rtr .face { gap: 10px; }
-  .rtr .face { padding-block: 6px; } /* one slot */
+  .rtr .face { padding-block: 6px; }
   .u:is(.has-nic, [data-host]) .face { padding-left: 10px; }
   /* The ways in without jacks, a tape with a lamp: otherwise the router does not fit in one unit. */
   .rtr .uplinks { gap: 7px; margin-left: 0; padding-left: 8px; }

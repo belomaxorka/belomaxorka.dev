@@ -1,4 +1,4 @@
-/* The /lab rack: the Proxmox host and the containers, a unit each (templates/units/lab.html).
+/* The /lab rack: the Proxmox host and its guest chassis (templates/units/lab.html).
    The bars are segments like LED bar graphs: --p is the percentage filled. */
 .meter { display: inline-grid; grid-template-columns: auto minmax(60px, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
 .meter i {
@@ -17,13 +17,39 @@
 .pve .meter { grid-template-columns: 64px minmax(60px, 1fr) 9em; }
 .pve .meter b { text-align: right; }
 
-.ct .face { display: grid; grid-template-columns: auto 64px minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr) 8em; gap: 14px; align-items: center; padding-block: 6px; }
+/* The modules slide into a shared frame. Only the outer corners bolt to the rack, including when
+   the last module is the count of other guests or there is just one module. */
+.ct {
+  --top-bolt: radial-gradient(circle 6px at 50% var(--mount), var(--bolt));
+  --bottom-bolt: radial-gradient(circle 6px at 50% calc(100% - var(--mount)), var(--bolt));
+  background: var(--hole);
+}
+.ct + .ct { --top-bolt: none; }
+.ct:has(+ .ct) { --bottom-bolt: none; }
+.u.ct::before, .u.ct::after {
+  border-radius: 0; box-shadow: inset 1px 0 var(--panel-hi), inset -1px 0 var(--edge);
+  background: var(--top-bolt), var(--bottom-bolt), var(--panel);
+}
+.ct .face {
+  position: relative; margin: 1px 3px; border-radius: 2px;
+  display: grid; grid-template-columns: auto 64px minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr) 8em;
+  gap: 14px; align-items: center; padding-block: 6px;
+}
+/* Ribbed grips fit in the insets normally taken up by a unit's network card and power inlet. */
+@media (min-width: 761px) {
+  .ct[data-host] .face::before, .ct[data-host] .face::after {
+    content: ""; position: absolute; top: 50%; transform: translateY(-50%); width: 13px; height: 20px;
+    background: repeating-linear-gradient(90deg, var(--edge) 0 1px, var(--panel-hi) 1px 2px, transparent 2px 4px);
+  }
+  .ct[data-host] .face::before { left: 10px; }
+  .ct[data-host] .face::after { right: 10px; }
+}
 .ct .name { font: 600 14px/1.2 var(--f-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct .tape { justify-self: start; }
 .ct .up { text-align: right; white-space: nowrap; }
 .ct .up.off { grid-column: 4 / -1; color: var(--err-ink); }
 .ct.down .name, .ct.down .tape { opacity: .6; }
-.ct.others .face { display: flex; justify-content: center; }
+.ct.others .face { display: flex; justify-content: center; text-align: center; }
 .ct.others .hand { font: 600 18px/1.1 var(--f-hand); color: var(--dim); }
 
 /* Up to 960px the host's meters and a guest's two meters do not fit beside the rest (they ran into the names and
@@ -37,6 +63,11 @@
   /* The host's two meters on one grid: the values as wide as the widest (9em does not fit a phone), the bars level. */
   .pve .meters { grid-template-columns: auto minmax(40px, 1fr) auto; column-gap: 8px; }
   .pve .meter { grid-column: 1 / -1; grid-template-columns: 64px minmax(40px, 1fr) auto; grid-template-columns: subgrid; }
+}
+/* Use the whole module for the meters on phones, including the space below the lamp. */
+@media (max-width: 560px) {
+  .ct .face { column-gap: 8px; }
+  .ct .meter { grid-column: 1 / -1; }
 }
 /* A phone: the uptime takes a line of its own, or it squeezes the guest's name out. */
 @media (max-width: 400px) {

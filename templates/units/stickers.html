@@ -1,6 +1,6 @@
 {{/* 88x31 buttons: mine, then two belts in one line each, people and sites (app.js, belt: they run by themselves). The list is content/buttons.yaml, the pictures assets/88x31/. */}}
 {{define "unit-buttons"}}
-<section class="u stick mine" style="--h:3" aria-labelledby="btn-mine">
+<section class="u stick mine" style="--h:4" aria-labelledby="btn-mine">
   <div class="face">
     <div class="mine-head"><span class="tape r" id="btn-mine">{{t "btn.mine"}}</span><span class="silk">{{t "btn.mine_hint"}}</span></div>
     <div class="items">
@@ -14,14 +14,14 @@
     </div>
   </div>
 </section>
-<section class="u stick strip" style="--h:1" aria-labelledby="btn-people">
+<section class="u stick strip" style="--h:2" aria-labelledby="btn-people">
   <div class="face">
     <span class="tape b" id="btn-people">{{t "btn.people"}}</span>
     <div class="belt" x-data="belt"><div class="wall">{{range .Content.buttons.people}}{{template "b88" .}}{{end}}</div></div>
     {{template "b88-more" (len .Content.buttons.people)}}
   </div>
 </section>
-<section class="u stick strip" style="--h:1" aria-labelledby="btn-sites">
+<section class="u stick strip" style="--h:2" aria-labelledby="btn-sites">
   <div class="face">
     <span class="tape" id="btn-sites">{{t "btn.sites"}}</span>
     <div class="belt" x-data="belt"><div class="wall">{{range .Content.buttons.sites}}{{template "b88" .}}{{end}}</div></div>

@@ -3,7 +3,7 @@
      as URLs. The scroll survives the htmx refresh. */}}
 {{define "unit-syslog"}}
 {{- $feed := "koito gatus ups proxmox wakapi"}}
-<section class="u log" style="--h:5" aria-label="{{t "log.aria"}}" id="unit-syslog" data-key="log" data-power data-net="wan" data-feed="{{$feed}}"
+<section class="u log" style="--h:6" aria-label="{{t "log.aria"}}" id="unit-syslog" data-key="log" data-power data-net="wan" data-feed="{{$feed}}"
   hx-get="/fragments/syslog" hx-trigger="every 120s, fresh" hx-swap="outerHTML">
   <div class="face">
     <div class="bar">

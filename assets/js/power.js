@@ -490,8 +490,9 @@
     const sock = u.querySelector(':scope > .psu').getBoundingClientRect();
     const railW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-w')) || 34;
     const s = { x: sock.left - R.left + sock.width / 2, y: sock.top - R.top + sock.height / 2 };
-    // The PDU's outlet on the right rail, slightly below the unit's inlet.
-    const o = { x: rack.right - R.left - railW / 2, y: s.y + 8 };
+    // Keep the PDU outlets on the inner part of the rail, clear of the numbers and mounting screws.
+    const ear = parseFloat(getComputedStyle(u).getPropertyValue('--ear')) || 20;
+    const o = { x: rack.right - R.left - railW + ear / 2, y: s.y + 5 };
     return { s, o };
   }
 
@@ -558,7 +559,7 @@
     placed.forEach(([u, { s, o }]) => {
       const k = keyOf(u);
       seen.add(k);
-      place(k, s, o, 12, Math.max(60, dist(s, o) * 1.6), !out(state, k));
+      place(k, s, o, 12, Math.max(44, dist(s, o) * 1.6), !out(state, k));
     });
     for (const [k, r] of ropes) if (!seen.has(k)) { r.view?.g.remove(); ropes.delete(k); }
     // The room's floor and walls: a pulled plug lands on the raised floor instead of flying off the page.

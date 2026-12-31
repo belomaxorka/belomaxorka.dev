@@ -3,9 +3,8 @@
 #   path  - the page's address; the first rack must be "/" (the home page has the otoring ring on top);
 #   units - the units from top to bottom: a name is a template in templates/units/*.html with {{define "unit-<name>"}};
 #   stub  - the rack is still being mounted: its units and blanks above the UPS.
-# Every rack is as tall as the others (--slots, assets/css/rack.css): blanking plates fill it down to the UPS.
-# Off the rack for now: tokens, the token meter. To show it again, put it back after activity in home's units and add 2
-# to each --slots (4 up to 411px): it is 2 slots tall, 4 on a narrow phone.
+# All three cabinets use the same capacity in U (assets/css/rack.css). Solid blanks fill the space above the UPS.
+# To bring the token meter back, insert tokens after activity on the home rack. It takes 1U on desktop.
 # A new unit is a line here and a lite-<name> template; a new rack is a block here and rack.<id>, rack.<id>.sub,
 # meta.title.<id> and meta.desc.<id> (the page's title and description, in sentence case) in i18n/en.json.
 - id: home

@@ -1,5 +1,5 @@
-/* The rack: the top, the rails with their holes and numbers, the units with ears and screws. Heights go by slots
-   (--U, half a rack unit: tokens.css), the numbers by whole units (app.js, snap), each under the line where it starts. */
+/* A rack unit is 1.75 inches. The first and last mounting holes are a quarter inch from the ends,
+   the middle one is centred. The rails count from the floor up (app.js, snap). */
 .rack { position: relative; max-width: 1000px; margin: 0 auto; }
 .cap {
   height: 26px; border-radius: 6px 6px 0 0;
@@ -10,39 +10,35 @@
 }
 .cap h1 { font: inherit; margin: 0; }
 .body {
+  --ru: calc(2 * var(--U));
+  --mount: calc(var(--ru) / 7);
+  --bolt: var(--screw-hi) 0 1.5px, var(--screw) 2px 4.2px, var(--edge) 4.6px 5.4px, transparent 5.8px;
   position: relative; padding: 0 var(--rail-w);
   background: linear-gradient(90deg, var(--void), color-mix(in srgb, var(--void) 70%, var(--rail)) 50%, var(--void));
 }
-/* Every rack is --slots tall whatever is in it: the .plates take the free space, above the UPS (templates/index.html).
-   The home rack is the fullest, so the numbers are its height at each width (an even one: whole units), with a little
-   to spare. A rack that needs more (a drawer pulled out, a long guestbook entry) grows past it. */
-.body:has(> .plates) { --slots: 56; display: flex; flex-direction: column; min-height: calc(var(--U) * var(--slots)); }
-@media (max-width: 999px) { .body:has(> .plates) { --slots: 60; } }
-@media (max-width: 839px) { .body:has(> .plates) { --slots: 68; } }
-@media (max-width: 759px) { .body:has(> .plates) { --slots: 74; } }
-@media (max-width: 679px) { .body:has(> .plates) { --slots: 80; } }
-@media (max-width: 560px) { .body:has(> .plates) { --slots: 86; } }
-@media (max-width: 479px) { .body:has(> .plates) { --slots: 92; } }
-@media (max-width: 411px) { .body:has(> .plates) { --slots: 98; } }
-@media (max-width: 359px) { .body:has(> .plates) { --slots: 104; } }
-/* Blanking plates, 1U each, counted from the bottom as the rails' numbers are: screws in the ears, a vent in the middle. */
+/* A row of 36U cabinets. On smaller screens the faceplates reflow, so the whole row uses taller cabinets.
+   The UPS stays on the floor. If large text or a drawing needs more space, leave the content accessible. */
+.body:has(> .plates) { --capacity: 36; display: flex; flex-direction: column; min-height: calc(var(--ru) * var(--capacity)); }
+@media (max-width: 899px) { .body:has(> .plates) { --capacity: 42; } }
+@media (max-width: 679px) { .body:has(> .plates) { --capacity: 48; } }
+@media (max-width: 479px) { .body:has(> .plates) { --capacity: 52; } }
+@media (max-width: 379px) { .body:has(> .plates) { --capacity: 56; } }
+/* Solid 1U blanks keep exhaust air out of the cold aisle. Each has a pressed, slightly recessed face. */
 .plates {
-  --plate: calc(var(--U) * 2);
-  --bolt: var(--screw-hi) 0 1.5px, var(--screw) 2px 4.2px, var(--edge) 4.6px 5.4px, transparent 5.8px;
   flex: 1 0 0; position: relative; z-index: 1; margin-inline: calc(var(--ear) * -1);
   background:
-    radial-gradient(circle 6px at calc(var(--ear) / 2) calc(var(--U) / 6), var(--bolt)),
-    radial-gradient(circle 6px at calc(var(--ear) / 2) calc(100% - var(--U) / 6), var(--bolt)),
-    radial-gradient(circle 6px at calc(100% - var(--ear) / 2) calc(var(--U) / 6), var(--bolt)),
-    radial-gradient(circle 6px at calc(100% - var(--ear) / 2) calc(100% - var(--U) / 6), var(--bolt)),
-    linear-gradient(var(--panel-hi) 0 1px, var(--panel) 1px calc(100% - 1px), var(--edge) 0);
-  background-position: 0 100%; background-size: 100% var(--plate); background-repeat: repeat-y;
+    radial-gradient(circle 6px at calc(var(--ear) / 2) var(--mount), var(--bolt)),
+    radial-gradient(circle 6px at calc(var(--ear) / 2) calc(100% - var(--mount)), var(--bolt)),
+    radial-gradient(circle 6px at calc(100% - var(--ear) / 2) var(--mount), var(--bolt)),
+    radial-gradient(circle 6px at calc(100% - var(--ear) / 2) calc(100% - var(--mount)), var(--bolt)),
+    linear-gradient(var(--panel-hi) 0 1px, var(--panel) 22% calc(100% - 1px), var(--edge) 0);
+  background-position: 0 100%; background-size: 100% var(--ru); background-repeat: repeat-y;
 }
 .plates::before {
   content: ""; position: absolute; inset: 0 calc(var(--ear) + 14px);
-  background: radial-gradient(circle, var(--void) 1.6px, transparent 2px) 50% 100% / 8px 8px;
-  -webkit-mask: linear-gradient(transparent 30%, #000 0 70%, transparent 0) 0 100% / 100% var(--plate) repeat-y;
-  mask: linear-gradient(transparent 30%, #000 0 70%, transparent 0) 0 100% / 100% var(--plate) repeat-y;
+  background: linear-gradient(transparent 31%, var(--edge) 32%, #0001 34% 65%, var(--panel-hi) 68%, transparent 69%)
+    0 100% / 100% var(--ru) repeat-y;
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
 }
 .rail {
   position: absolute; top: 0; bottom: 0; width: var(--rail-w);
@@ -53,13 +49,16 @@
 .rail.r { right: 0; }
 .rail::after {
   content: ""; position: absolute; top: 0; bottom: 0; width: 8px;
-  background: linear-gradient(to bottom, var(--hole) 0 8px, transparent 8px) 0 calc(var(--U) / 6 - 4px) / 8px calc(var(--U) / 3) repeat-y;
+  background: linear-gradient(transparent calc(var(--mount) - 4px), var(--hole) 0 calc(var(--mount) + 4px),
+    transparent 0 calc(50% - 4px), var(--hole) 0 calc(50% + 4px),
+    transparent 0 calc(100% - var(--mount) - 4px), var(--hole) 0 calc(100% - var(--mount) + 4px), transparent 0)
+    0 100% / 100% var(--ru) repeat-y;
 }
 .rail.l::after { right: calc(var(--ear) / 2 - 4px); }
 .rail.r::after { left: calc(var(--ear) / 2 - 4px); }
 .rail .n {
   position: absolute; width: calc(var(--rail-w) - var(--ear)); text-align: center;
-  font: 500 9px/1 var(--f-silk); color: var(--num); transform: translateY(-50%);
+  font: 500 10px/1 var(--f-silk); color: color-mix(in srgb, var(--num) 76%, var(--ink)); transform: translateY(-50%);
   font-variant-numeric: tabular-nums;
 }
 .rail .n::before { content: ""; position: absolute; left: 3px; right: 3px; top: calc(var(--U) * -1 + 50%); height: 1px; background: var(--num); opacity: .35; }
@@ -71,7 +70,7 @@
 }
 
 .u {
-  --h: 1;
+  --h: 2; flex: none;
   position: relative; z-index: 1;
   display: grid; grid-template-columns: var(--ear) minmax(0, 1fr) var(--ear);
   min-height: calc(var(--U) * var(--h));
@@ -80,8 +79,8 @@
 .u::before, .u::after {
   content: ""; grid-row: 1;
   background:
-    radial-gradient(circle 6px at 50% calc(var(--U) / 6), var(--screw-hi) 0 1.5px, var(--screw) 2px 4.2px, var(--edge) 4.6px 5.4px, transparent 5.8px),
-    radial-gradient(circle 6px at 50% calc(100% - var(--U) / 6), var(--screw-hi) 0 1.5px, var(--screw) 2px 4.2px, var(--edge) 4.6px 5.4px, transparent 5.8px),
+    radial-gradient(circle 6px at 50% var(--mount), var(--bolt)),
+    radial-gradient(circle 6px at 50% calc(100% - var(--mount)), var(--bolt)),
     var(--panel);
   box-shadow: inset 0 1px 0 var(--panel-hi), inset 0 -1px 0 var(--edge);
 }
@@ -97,5 +96,5 @@
 .u.blank .face, .u.blank::before, .u.blank::after { background: transparent; box-shadow: none; }
 @media (max-width: 560px) {
   .face { padding-inline: 10px; }
-  .rail .n { font-size: 7.5px; }
+  .rail .n { font-size: 8.5px; }
 }

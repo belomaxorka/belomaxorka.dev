@@ -2,7 +2,7 @@
 // A unit is online while its cord is in and the switch and the router run; otherwise its screens say "link lost" or
 // "no internet", its lamps go dark and it is not refreshed (it catches up once back). A pulled cord hangs; brought back
 // (or tapped) it goes in and the link comes up after a couple of seconds. While a rack's cables are drawn its units are
-// offline. The router's LAN or WAN (the uplink on other racks) takes the whole rack's internet; the ring's cords do not
+// offline. Pulling the router's LAN or WAN drops internet for the row, either end of a fibre for its rack. Ring cords do not
 // pull out. app.js draws the cords and asks Rack.pulled() which are out; the state is the visitor's (localStorage, half
 // an hour, per rack).
 (() => {
@@ -45,6 +45,8 @@
   function sync() {
     const body = Rack.body(), rk = document.getElementById('rack');
     if (!body || !rk) return;
+    clearTimeout(feedTimer);
+    feedTimer = 0;
     const on = Rack.on;
     const tor = Rack.roleOf(body, 'switch'), rtr = Rack.roleOf(body, 'router');
     const cut = (k) => has(k) && down(k);
@@ -60,7 +62,9 @@
     }
     for (const c of cords) {
       const u = c.type === 'nic' ? unitOf(body, c.key) : c.type === 'lan' ? rtr : null;
-      const far = c.type !== 'uplink' || feeds(tor, true);
+      const peer = c.port?.dataset.peer;
+      const far = peer ? peerUp(peer, 'noups' in c.port.dataset) && !out[peer + '/uplink']
+        : c.type !== 'uplink' || feeds(tor, true);
       c.port?.classList.toggle('link', switchUp && far && !down(c.key) && !u?.classList.contains('off'));
       c.port?.classList.toggle('linking', switchUp && far && linking.has(c.key) && !u?.classList.contains('off'));
     }
@@ -86,15 +90,19 @@
     });
   }
 
-  // The rack that feeds this one its internet (the switch's data-uplink): power, switch, router and its cords; for the
-  // uplink fibre's link its power and switch are enough. Its battery drains while we are away: ask again in a while.
+  // Both ends of a fibre have a plug. Each end keeps its own position; pulling either one drops both lamps.
+  // The far rack's UPS can run out while we are away, so check again while any peer is on battery.
+  function peerUp(id, noups, needRouter = false) {
+    const p = Rack.rackPower(id, noups);
+    if (p.draining && !feedTimer) feedTimer = setTimeout(sync, 2000);
+    return p.on && !p.unplugged.tor && (!needRouter || (!p.unplugged.rtr && !out[id + '/lan'] && !out[id + '/wan']));
+  }
+
+  // The uplink needs R1's switch. Only internet access needs its router as well.
   function feeds(tor, link) {
     const id = tor?.dataset.uplink;
     if (!id || id === here()) return true;
-    const p = Rack.rackPower(id, 'uplinkNoups' in tor.dataset);
-    clearTimeout(feedTimer);
-    if (p.draining) feedTimer = setTimeout(sync, 2000);
-    return p.on && !p.unplugged.tor && (link || (!p.unplugged.rtr && !out[id + '/lan'] && !out[id + '/wan']));
+    return !(cards && out[id + '/to-' + here()]) && peerUp(id, 'uplinkNoups' in tor.dataset, !link);
   }
 
   // Offline: a unit on the network without a link, or without the internet it needs (as its screens say).

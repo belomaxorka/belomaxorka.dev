@@ -3,7 +3,7 @@
      light them. Decoration: aria-hidden. */}}
 
 {{define "unit-brush"}}
-<div class="u brush" style="--h:1" aria-hidden="true"><div class="face"><span class="slot"></span><span class="silk">cable mgmt</span></div></div>
+<div class="u brush" style="--h:2" aria-hidden="true"><div class="face"><span class="slot"></span><span class="silk">cable mgmt</span></div></div>
 {{end}}
 
 {{define "unit-tor"}}
@@ -11,7 +11,14 @@
   <div class="face">
     <div class="tor-id"><span class="brand">switch</span><span class="silk">24 × 1g · 2 × sfp+</span></div>
     <div class="tor-ports">{{range $i := seq 24}}<span class="tp" data-port="{{$i}}" style="--i: {{$i}}"><i class="led"></i><i class="jack"></i></span>{{end}}</div>
-    <div class="tor-sfp"><span class="silk">sfp+</span><span class="sfp-port" style="--i: 25"><i class="led"></i><i class="sfp" data-port="sfp1"></i></span><span class="sfp-port" style="--i: 26"><i class="led"></i><i class="sfp" data-port="sfp2"></i></span></div>
+    {{/* R1's two SFP+ ports go to R2 and R3 in aisle order. Each uses its first SFP+ for the return. */}}
+    <div class="tor-sfp"><span class="silk">sfp+</span>
+      {{range $n := slice (seq 3) 1}}
+      <span class="sfp-port" style="--i: calc(24 + {{$n}})"{{if and (eq $.Rack.N 1) (lt $n (len $.Racks))}}{{with index $.Racks $n}} data-peer="{{.ID}}" data-to="r{{.N}}"{{if .Stub}} data-noups{{end}}{{end}}{{else if and (ne $.Rack.N 1) (eq $n 1)}} data-to="r1"{{end}}>
+        <i class="led"></i><i class="sfp" data-port="sfp{{$n}}"></i>
+      </span>
+      {{end}}
+    </div>
     <div class="leds silk"><span><i class="led pwr"></i>pwr</span><span><i class="led"></i>sys</span></div>
   </div>
 </div>
@@ -20,7 +27,7 @@
 {{/* The router: WAN, LAN and the site's other ways in (content/uplinks.yaml) as jacks; a lamp is the Gatus check
      named in check, none without one. The "http" port links to the light version. */}}
 {{define "unit-router"}}
-<div class="u rtr" style="--h:1" data-key="rtr" data-power data-role="router">
+<div class="u rtr" style="--h:2" data-key="rtr" data-power data-role="router">
   <div class="face">
     <div class="tor-id" aria-hidden="true"><span class="brand">router</span><span class="silk">{{t "net.router"}}</span></div>
     <div class="rtr-ports">

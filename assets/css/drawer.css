@@ -19,14 +19,26 @@
 .u:has(+ .drawer.open) .face { background: linear-gradient(var(--panel-hi), var(--panel-hi) 30%, var(--panel)); }
 
 .drawer { display: none; }
-.drawer.open {
-  display: grid; grid-template-rows: 1fr; position: relative; z-index: 1;
-  margin-inline: calc(var(--ear) * -.5);
-  transition: grid-template-rows .35s cubic-bezier(.3, .7, .3, 1);
+.drawer.open { position: relative; margin-inline: calc(var(--ear) * -.5); display: grid; }
+/* Without scripts the details remain in the document flow. The working handles let the drawer
+   slide out over the equipment below it. On a wide screen leave both cable runs clear. */
+.drawer[data-floating] { display: block; flex: none; height: 0; z-index: 3; }
+@media (min-width: 761px) { .drawer[data-floating] { margin-inline: 32px; } }
+.drawer[data-floating].off { display: none; }
+.drawer[data-floating] .slide {
+  grid-template-columns: minmax(0, 1fr); scroll-margin-block: 18px;
+  clip-path: inset(0 -20px -32px);
 }
-@starting-style { .drawer.open { grid-template-rows: 0fr; } }
-.drawer.open.closing { grid-template-rows: 0fr; }
-@media (prefers-reduced-motion: reduce) { .drawer.open { transition: none; } }
+.drawer[data-floating] .detail {
+  max-height: min(60vh, 620px); max-height: min(60dvh, 620px);
+  overflow: auto; scrollbar-width: thin; padding: 3px;
+}
+.drawer[data-floating] .detail:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .drawer[data-floating] .slide { transition: clip-path .32s cubic-bezier(.3, .7, .3, 1); }
+  @starting-style { .drawer[data-floating] .slide { clip-path: inset(0 -20px 100%); } }
+  .drawer[data-floating].closing .slide { clip-path: inset(0 -20px 100%); }
+}
 .drawer .slide {
   --dim: color-mix(in srgb, #36332c var(--L), #8f9299); /* on the dark well, darker than on a panel */
   min-height: 0; overflow: hidden; display: grid; gap: 10px; justify-items: start;
@@ -40,12 +52,12 @@
 }
 .drawer .slide > * { justify-self: stretch; }
 .drawer .shut { justify-self: start; }
-.detail { display: grid; gap: 10px; min-width: 0; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .detail > .silk { margin: 0; }
 
 /* The media server: the week in Koito. */
 .media-week .stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; }
-.media-week .tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 24px; }
+.media-week .tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px 24px; }
 .media-week h3 { margin: 0 0 6px; font-size: 10px; }
 .media-week ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .media-week li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; }
@@ -78,4 +90,8 @@
   .mon-history .hist { gap: 8px; }
   .mon-history .hist li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
   .mon-history .bars { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 440px) {
+  .mon-history .hist li { grid-template-columns: minmax(0, 1fr); }
+  .mon-history .nums { white-space: normal; text-align: left; }
 }

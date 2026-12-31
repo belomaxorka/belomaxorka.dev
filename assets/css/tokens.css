@@ -69,7 +69,7 @@
   /* A slot, the step of the units' heights: half a rack unit. At this width a unit (1.75in to the rack's 19) is about
      88px tall, so a switch with two rows of ports is 1U, as in life. */
   --U: 44px;
-  --rail-w: 34px;
+  --rail-w: 39px;
   --ear: 20px;
   --f-silk: "Tektur", "Bahnschrift", "Arial Narrow", sans-serif;
   --f-lcd: "Handjet", "Consolas", monospace;
@@ -78,5 +78,5 @@
 }
 @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
 @media (max-width: 560px) {
-  :root { --U: 40px; --rail-w: 26px; --ear: 16px; }
+  :root { --U: 40px; --rail-w: 30px; --ear: 16px; }
 }
