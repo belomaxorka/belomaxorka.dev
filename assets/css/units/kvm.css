@@ -57,6 +57,13 @@
 .kb .captcha a { color: inherit; }
 .kb .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
+@media (min-width: 1032px) {
+  .kvm .bar .silk, .screen .m, .screen .gb-pages { font-size: var(--silk-size); }
+  .kvm .screen, .kb .fields input, .kb .fields textarea { font-size: var(--text-size); }
+  .kb .keys .key { min-height: var(--key-height); font-size: var(--label-size); }
+  .kb .opts { font-size: 14px; }
+}
+
 /* The drawing pad (assets/js/oekaki.js). flex, not grid: in a grid the row was sized by the canvas's natural size. */
 .pad { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; }
 .pad .stage { display: flex; justify-content: center; min-width: 0; }

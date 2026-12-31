@@ -45,10 +45,11 @@
 @media (min-width: 1032px) {
   .prj .face { padding-block: 9px; }
   .bay { gap: 6px; }
-  .prj-name .tape:not(.arch-tape) { font-size: 18px; }
-  .bay .silk { font-size: 11px; letter-spacing: .1em; }
-  .bay .lcd.two { font-size: 19px; }
-  .bay .key { font-size: 12px; min-height: 34px; }
+  .prj-name .tape:not(.arch-tape) { font-size: 16px; }
+  .bay .silk { font-size: var(--silk-size); letter-spacing: .1em; }
+  .bay .desc { font-size: var(--text-size); line-height: 1.3; letter-spacing: -.01em; }
+  .bay .lcd.two { font-size: var(--lcd-compact); }
+  .bay .key { font-size: var(--label-size); min-height: var(--key-height); }
 }
 
 /* Up to 760px a bay takes the whole width, one under the other. */

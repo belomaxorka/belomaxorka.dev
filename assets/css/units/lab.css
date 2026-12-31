@@ -59,13 +59,13 @@
   .pve .ident, .pve .meters { gap: 12px; }
   .pve .meters { grid-template-columns: auto minmax(60px, 1fr) auto; column-gap: 8px; }
   .pve .meter { grid-column: 1 / -1; grid-template-columns: subgrid; }
-  .pve .lcd.two { font-size: 25px; padding: 14px; }
+  .pve .lcd.two { font-size: var(--lcd-size); padding: 12px; }
   .pve .meter i { height: 15px; }
   .pve .meter b { font-size: 21px; }
   .pve .silk, .ct .silk { font-size: 11px; letter-spacing: .1em; }
   .ct .meter i { height: 12px; }
   .ct .meter b { font-size: 18px; }
-  .ct .name { font-size: 16px; }
+  .ct .name { font-size: var(--text-size); }
   .ct .tape { font-size: 12px; }
   .ct.others .hand { font-size: 21px; }
 }

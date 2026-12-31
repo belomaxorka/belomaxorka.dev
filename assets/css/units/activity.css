@@ -17,9 +17,9 @@
 @media (min-width: 1032px) {
   .act .face { justify-content: center; gap: 6px; padding-block: 8px; }
   .act-head { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
-  .act-head .tape { grid-row: 1 / 3; font-size: 12px; }
+  .act-head .tape { grid-row: 1 / 3; font-size: var(--label-size); }
   .act-head .act-meta { margin-left: 0; }
-  .act-head .silk { font-size: 11px; letter-spacing: .1em; }
+  .act-head .silk { font-size: var(--silk-size); letter-spacing: .1em; }
   .act-wall { padding-block: 7px; }
   .act-grid { grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; }
 }

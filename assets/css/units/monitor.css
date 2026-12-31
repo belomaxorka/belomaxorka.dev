@@ -9,9 +9,9 @@
   .mon .face { align-items: center; }
   .matrix { grid-template-columns: repeat(min(var(--cols, 9), 8), minmax(0, 1fr)); row-gap: 14px; }
   .cell { align-content: start; gap: 6px; }
-  .cell .led { width: 11px; height: 11px; }
+  .cell .led { width: 10px; height: 10px; }
   .cell .silk { font-size: 10px; letter-spacing: .04em; }
-  .mon .lcd { flex-basis: 224px; padding: 12px; font-size: 24px; }
+  .mon .lcd { flex-basis: 224px; padding: 12px; font-size: var(--lcd-size); }
   .mon .msgs li { align-self: center; }
 }
 @media (max-width: 760px) {

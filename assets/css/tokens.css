@@ -80,3 +80,14 @@
 @media (max-width: 560px) {
   :root { --U: 40px; --rail-w: 30px; --ear: 16px; }
 }
+/* The full-width rack: printed legends, key and tape lettering, text and the two display sizes. */
+@media (min-width: 1032px) {
+  .rack {
+    --silk-size: 11px;
+    --label-size: 12px;
+    --key-height: 34px;
+    --text-size: 15px;
+    --lcd-size: 22px;
+    --lcd-compact: 19px;
+  }
+}

@@ -31,7 +31,7 @@ a.b88:hover, a.b88:focus-visible { transform: translateY(-2px); }
 .strip .face:has(> .more[open]) { flex-wrap: wrap; justify-content: space-between; row-gap: 8px; padding-block: 8px; }
 /* Leave room for the label and the toggle. The wall scrolls within this 2U tray. */
 .strip .face:has(> .more[open]) > .belt {
-  order: 1; flex-basis: 100%; max-height: calc(2 * var(--ru) - 56px); overflow-y: auto; scrollbar-width: thin;
+  order: 1; flex-basis: 100%; max-height: calc(2 * var(--ru) - 24px - var(--key-height, 32px)); overflow-y: auto; scrollbar-width: thin;
   -webkit-mask-image: none; mask-image: none;
 }
 .strip .face:has(> .more[open]) .wall { flex: 1 1 0; min-width: 0; flex-wrap: wrap; }
@@ -58,11 +58,10 @@ a.b88:hover, a.b88:focus-visible { transform: translateY(-2px); }
 
 /* Preserve the pixel art at its native 88×31, with larger controls beside it. */
 @media (min-width: 1032px) {
-  .stick .tape { font-size: 13px; }
+  .stick .tape { font-size: var(--label-size); }
   .mine .face { justify-content: center; }
-  .mine-head .silk { font-size: 11px; }
-  .mine .items { column-gap: 22px; }
-  .mine .item .key { font-size: 10px; min-height: 26px; }
-  .mine details summary { font-size: 10px; }
-  .strip .more > summary { font-size: 12px; min-height: 32px; }
+  .mine-head .silk, .mine details summary { font-size: var(--silk-size); }
+  .mine .items { width: 100%; justify-content: space-between; }
+  .mine .item .key { font-size: var(--silk-size); min-height: 28px; padding-inline: 4px; }
+  .strip .more > summary { font-size: var(--label-size); min-height: var(--key-height); }
 }

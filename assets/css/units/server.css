@@ -112,14 +112,13 @@
 /* On the full 4U face, centre the album, nameplate and key labels on the same axis. */
 @media (min-width: 1032px) {
   .srv .face { align-items: center; }
-  .srv .album, .srv .face > .photo { width: 200px; align-self: center; }
-  .gal-ctl .key { width: 40px; min-height: 34px; font-size: 18px; }
-  .gal-ctl .lcd { font-size: 22px; }
-  .srv .name { font-size: 52px; }
-  .srv .name small { font-size: 12px; letter-spacing: .14em; }
-  .srv .tape { font-size: 12px; }
-  .srv .intro { font-size: 16px; line-height: 1.4; text-wrap: pretty; }
-  .srv .leds { font-size: 11px; }
+  .srv .album, .srv .face > .photo { width: 192px; align-self: center; }
+  .gal-ctl .key { width: 38px; min-height: var(--key-height); font-size: 16px; }
+  .gal-ctl .lcd { font-size: var(--lcd-compact); }
+  .srv .name small { font-size: var(--silk-size); letter-spacing: .14em; }
+  .srv .tape { font-size: var(--label-size); }
+  .srv .intro { font-size: var(--text-size); line-height: 1.45; text-wrap: pretty; }
+  .srv .leds { font-size: var(--silk-size); }
   .asset-tag .silk { font-size: 10px; }
   .asset-tag code { font-size: 12px; }
 }

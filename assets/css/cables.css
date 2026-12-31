@@ -25,7 +25,11 @@
   .cables > g.fresh path { stroke-dasharray: 100 100; animation: cable-draw .7s cubic-bezier(.45, 0, .2, 1) both; }
 }
 .cables.packets { z-index: 5; }
-.cables .packet { fill: #fff; filter: drop-shadow(0 0 4px #8ecbff) drop-shadow(0 0 2px #fff); transition: opacity .3s; }
-/* The background chatter's packets (live.js): smaller and dimmer, so the real ones, which carry data, stand out. */
-.cables .packet.bg { opacity: .75; filter: drop-shadow(0 0 2px #8ecbff) drop-shadow(0 0 1px #fff); }
-.cables .packet.done { opacity: 0; }
+.cables .packet {
+  position: absolute; top: -9px; left: -9px; width: 18px; height: 18px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 2.8px, #d6edff 3.6px, #8ecbff88 5px, transparent 9px);
+}
+.cables .packet.bg {
+  opacity: .75;
+  background: radial-gradient(circle, #fff 0 1.8px, #d6edff 2.4px, #8ecbff77 3.5px, transparent 6px);
+}

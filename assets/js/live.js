@@ -13,9 +13,14 @@
   if (!window.EventSource) return;
   const { motion, here } = Rack;
   const root = document.documentElement;
-  let cords = [], token = '';
+  let cords = [], wires = [], token = '';
 
-  document.addEventListener('rack:laidout', (e) => { if (Array.isArray(e.detail?.cords)) cords = e.detail.cords; torch(); });
+  document.addEventListener('rack:laidout', (e) => {
+    clearPackets();
+    cords = e.detail?.cords || [];
+    wires = [...document.querySelectorAll('#cables > g')].map(g => g.children[1]);
+    torch();
+  });
 
   let failed = 0; // answers in a row that were not a stream
   let stream = null, retry = 0; // the open stream, and the timer of the next try after a refusal
@@ -46,9 +51,14 @@
       let n = 0;
       try { n = JSON.parse(e.data).n || 0; } catch {}
       const g = String(Math.max(0, n - 1));
-      if (root.dataset.guests !== g) {
+      // Only eight spare switch ports can light guest cords. Keep the real
+      // count but don't rebuild the rack when the visible count hasn't changed.
+      const last = Number(root.dataset.guests) || 0;
+      if (last !== +g) {
         root.dataset.guests = g;
-        document.dispatchEvent(new Event('rack:layout'));
+        if (Math.min(last, 8) !== Math.min(+g, 8) && up() && document.querySelector('#rack .pp-free')?.offsetWidth) {
+          document.dispatchEvent(new Event('rack:layout'));
+        }
       }
       pulse(site());
       guests();
@@ -176,7 +186,7 @@
   // ---------- activity lamps and packets ----------
   const cord = (k) => cords.find((c) => c.key === k);
   // A cord's path in app.js's SVG: the group number wire, the coloured line in it is the second child.
-  const path = (c) => (c && document.querySelectorAll('#cables > g')[c.wire]?.children[1]) || null; // none: the rack was swapped meanwhile
+  const path = (c) => c && wires[c.wire];
   const unitOf = Rack.unitOf;
   // The units that show a source's data (data-feed, rack.js): where its packets go. The server shows "site": it
   // serves the pages and keeps the state.
@@ -189,7 +199,7 @@
 
   // A blink: data went through the lamp. No more often than it can go dark and light again.
   function flash(led) {
-    if (!led || !motion() || document.hidden || root.classList.contains('steady') || led.classList.contains('tx')) return;
+    if (!led?.isConnected || !motion() || document.hidden || root.classList.contains('steady') || led.classList.contains('tx')) return;
     led.classList.add('tx');
     setTimeout(() => led.classList.remove('tx'), 90);
   }
@@ -220,6 +230,7 @@
 
   // Data went through without a packet (an answer without new data, a stream event): the lamps on the way blink at once.
   function pulse(target) {
+    if (document.hidden || !motion() || root.classList.contains('steady')) return;
     route(target)?.forEach(([, , leds]) => leds.forEach(flash));
   }
   // A broadcast reached the guests too: their ports blink.
@@ -232,35 +243,69 @@
     return travel(route(target));
   }
 
-  // travel sends a packet along legs ([path, direction, lamps to blink at the leg's end], ...), a dim one for the
-  // background chatter (bg); returns how long it will run (ms), 0 when it does not.
-  function travel(legs, bg) {
-    if (!motion() || document.hidden || !legs || !legs.length) return 0;
-    const cab = document.getElementById('cables');
-    if (!cab) return 0;
-    let svg = document.getElementById('packets');
-    if (!svg) {
-      svg = Rack.svg('svg', { id: 'packets', class: 'cables packets', 'aria-hidden': 'true' }, cab.parentElement);
+  // A cable only changes when the rack is laid out. Sample it once, in local pixels,
+  // then let the compositor translate a small, pre-painted light along that line.
+  // Never alternate SVG geometry reads and writes for each packet on each frame.
+  const tracks = new WeakMap();
+  function track(line) {
+    let t = tracks.get(line);
+    if (!t) {
+      const length = line.getTotalLength(), steps = Math.max(1, Math.ceil(length / 9));
+      const transform = [];
+      for (let i = 0; i <= steps; i++) {
+        const { x, y } = line.getPointAtLength(length * i / steps);
+        transform.push(`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
+      }
+      t = { transform, duration: Math.max(260, length * 1.1) };
+      tracks.set(line, t);
     }
-    svg.setAttribute('viewBox', cab.getAttribute('viewBox') || '');
-    const total = legs.reduce((s, [p]) => s + Math.max(260, p.getTotalLength() * 1.1), 0);
-    const dot = Rack.svg('circle', { r: bg ? 2.4 : 3.6, class: bg ? 'packet bg' : 'packet' }, svg);
-    let leg = 0, t0 = performance.now();
-    const step = (now) => {
-      const [p, dir, leds] = legs[leg];
-      if (!p.isConnected) { dot.remove(); return; }
-      const len = p.getTotalLength(), dur = Math.max(260, len * 1.1);
-      const k = Math.min(1, (now - t0) / dur), at = p.getPointAtLength(dir > 0 ? k * len : (1 - k) * len);
-      dot.setAttribute('cx', at.x.toFixed(1));
-      dot.setAttribute('cy', at.y.toFixed(1));
-      if (k < 1) { requestAnimationFrame(step); return; }
-      leds.forEach(flash);
-      if (++leg < legs.length) { t0 = now; requestAnimationFrame(step); return; }
-      dot.classList.add('done');
-      setTimeout(() => dot.remove(), 300);
-    };
-    requestAnimationFrame(step);
-    return total;
+    return t;
+  }
+
+  const packets = new Set();
+  function clearPackets() {
+    for (const dot of packets) {
+      dot.getAnimations().forEach(a => a.cancel());
+      dot.remove();
+    }
+    packets.clear();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearPackets(); });
+
+  // One trip, leg by leg. A burst can light many ports but needs only a few
+  // representative dots. A zero return also lets HTMX update immediately.
+  function travel(legs, bg = false) {
+    if (!legs?.length || !motion() || document.hidden || packets.size >= (bg ? 2 : 8)) return 0;
+    const cab = document.getElementById('cables');
+    if (!cab || !Element.prototype.animate) return 0;
+    const route = legs.map(([line, dir, leds]) => ({ ...track(line), dir, leds }));
+    let layer = document.getElementById('packets');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'packets';
+      layer.className = 'cables packets';
+      layer.setAttribute('aria-hidden', 'true');
+      cab.parentElement.append(layer);
+    }
+    const dot = document.createElement('i');
+    dot.className = bg ? 'packet bg' : 'packet';
+    packets.add(dot);
+    layer.append(dot);
+    function play(i) {
+      const { transform, duration, dir, leds } = route[i];
+      const a = dot.animate({ transform }, { duration, direction: dir > 0 ? 'normal' : 'reverse', fill: 'both' });
+      a.onfinish = () => {
+        if (!packets.has(dot)) return;
+        leds.forEach(flash);
+        if (i + 1 < route.length) { play(i + 1); return; }
+        dot.animate({ opacity: 0 }, { duration: 250, fill: 'forwards' }).onfinish = () => {
+          packets.delete(dot);
+          dot.remove();
+        };
+      };
+    }
+    play(0);
+    return route.reduce((ms, leg) => ms + leg.duration, 0);
   }
 
   // ---------- the server's work (act) ----------
@@ -282,6 +327,7 @@
   }
 
   function act(a) {
+    if (document.hidden || !motion()) return;
     const body = Rack.body();
     if (!body) return;
     const srv = site();
@@ -292,7 +338,7 @@
     }
     // Each source fetched, to every unit here that shows it (data-feed): from outside (x) in through the WAN, from inside
     // from the server and back. A source no unit here shows: from outside, the lamps on the way blink.
-    const away = new Set(a.x || []);
+    const away = new Set(a.x || []), sent = new Set();
     for (const src of a.p || []) {
       const to = feeds(src).filter((k) => cord(unitOf(body, k)?.dataset.host || k));
       if (!to.length) {
@@ -300,9 +346,14 @@
         continue;
       }
       for (const k of to) {
-        if (away.has(src) || !cord(srv)) { travel(route(k)); continue; }
+        // Several sources can update the same display in a single event.
+        const external = away.has(src) || !cord(srv);
+        const key = (external ? 'wan/' : 'lan/') + k;
+        if (sent.has(key)) continue;
+        sent.add(key);
+        if (external) { travel(route(k)); continue; }
         const ms = travel(lan(srv, k));
-        if (ms) setTimeout(() => travel(lan(k, srv)), ms + 120);
+        if (ms) setTimeout(() => { if (body.isConnected && !document.hidden) travel(lan(k, srv)); }, ms + 120);
       }
     }
     // A state file written: the server's disk lamp, while the server is online (the writes follow what reaches it).
@@ -326,7 +377,10 @@
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   // every(min, max, fn): fn again and again, between min and max ms apart.
   function every(min, max, fn) {
-    const next = () => setTimeout(() => { fn(); next(); }, min + Math.random() * (max - min));
+    const next = () => setTimeout(() => {
+      if (!document.hidden && motion() && !root.classList.contains('steady')) fn();
+      next();
+    }, min + Math.random() * (max - min));
     next();
   }
   // The units that can talk now: their cord in a port with a link, on and linked.
@@ -345,6 +399,7 @@
     return [port(c), ...(u ? ends(u) : []), c.type === 'lan' ? rtr?.querySelector('.led.lan') : null];
   }
   every(1200, 3600, () => {
+    if (packets.size >= 2) return;
     const units = talkers();
     if (!units.length) return;
     const to = pick(units), others = units.filter((u) => u !== to);

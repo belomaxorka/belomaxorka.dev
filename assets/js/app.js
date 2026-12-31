@@ -53,6 +53,31 @@
       destroy() { clearInterval(this.timer); },
     }));
 
+    // Both the meter and the belts sleep outside the viewport. The unit's or rack's
+    // classes tell us when power or a link changes, without polling from a timer.
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    function watchMotion(el, state, run) {
+      let seen = !window.IntersectionObserver;
+      const update = () => run(seen && el.isConnected && !document.hidden && motion());
+      const io = window.IntersectionObserver && new IntersectionObserver(entries => {
+        seen = entries[entries.length - 1].isIntersecting;
+        update();
+      });
+      io?.observe(el);
+      const changes = new MutationObserver(update);
+      changes.observe(state, { attributes: true, attributeFilter: ['class'] });
+      document.addEventListener('visibilitychange', update);
+      reduced.addEventListener?.('change', update);
+      if (!io) update();
+      return () => {
+        io?.disconnect();
+        changes.disconnect();
+        document.removeEventListener('visibilitychange', update);
+        reduced.removeEventListener?.('change', update);
+        run(false);
+      };
+    }
+
     // The VU meter: alive only while something plays. Koito names the track but gives no sound, position or tempo, so
     // the levels are made up, though like a real meter's: one programme level drives both channels, L and R part only
     // by a slow drift, the lamps rise fast and fall slowly, and the highest one holds for a moment. The tempo and the
@@ -102,22 +127,24 @@
         };
         const lv = target(Date.now() / 1000), pk = [...lv], held = [0, 0];
         show(lv, [0, 0]);
-        if (!motion()) return;
-
-        let last = performance.now();
-        this.timer = setInterval(() => {
+        const unit = this.$root.closest('.u');
+        let last = performance.now(), timer = 0;
+        const tick = () => {
           const now = performance.now(), dt = Math.min(200, now - last);
           last = now;
-          if (document.hidden) return;
           target(Date.now() / 1000).forEach((x, k) => {
             lv[k] += (x - lv[k]) * (1 - Math.exp(-dt / (x > lv[k] ? 25 : 120))); // attack 25 ms, release 120 ms
             if (lv[k] >= pk[k]) { pk[k] = lv[k]; held[k] = now; }
             else if (now - held[k] > 800) pk[k] = Math.max(lv[k], pk[k] - dt / 110); // held, then a lamp per 110 ms
           });
           show(lv, pk);
-        }, 50);
+        };
+        this.stop = watchMotion(this.$el, unit, visible => {
+          clearInterval(timer);
+          if (visible && Rack.live(unit)) timer = setInterval(tick, 50);
+        });
       },
-      destroy() { clearInterval(this.timer); },
+      destroy() { this.stop?.(); },
     }));
 
     // The server's key stickers: a phone shows one "keys" sticker (server.css) that lays the others out under it.
@@ -153,7 +180,8 @@
     Alpine.data('belt', () => ({
       init() {
         const belt = this.$el, wall = belt.querySelector('.wall'), more = belt.parentElement.querySelector('.more');
-        if (!motion() || !window.IntersectionObserver) return;
+        if (!window.IntersectionObserver) return;
+        const rack = belt.closest('.rack');
         const SPEED = 28, REST = 1800; // px a second; ms of rest after a hand let go
         let copy = null; // made when the belt first comes into sight: most of the page's elements are these buttons
         const double = () => {
@@ -163,41 +191,47 @@
           copy.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; });
           belt.append(copy);
         };
-        belt.classList.add('run');
-        let x = 0, last = 0, rest = 0, over = false, touch = false;
-        const round = () => copy.offsetLeft - wall.offsetLeft; // the buttons' length with the gap after them
-        const waits = (now) => over || touch || now < rest || !motion() || !!belt.querySelector(':focus-visible')
-          || document.getElementById('rack')?.classList.contains('powered-off');
+        let x = 0, last = 0, len = 0, raf = 0, rest = 0, active = false, over = false, touch = false;
         const tick = (now) => {
-          this.raf = requestAnimationFrame(tick);
           const dt = Math.min(50, now - last);
           last = now;
-          if (waits(now)) { x = belt.scrollLeft; return; }
-          const len = round();
-          if (len <= 0) return;
+          const before = Math.round(x);
           x = (x + dt * SPEED / 1000) % len;
-          belt.scrollLeft = x;
+          if (Math.round(x) !== before) belt.scrollLeft = Math.round(x);
+          raf = requestAnimationFrame(tick);
         };
-        let seen = false;
         const run = () => {
-          cancelAnimationFrame(this.raf);
-          if (!seen || more?.open) return;
+          cancelAnimationFrame(raf);
+          if (!active || more?.open || over || touch || rest || belt.querySelector(':focus-visible')) return;
           if (!copy) double();
+          // Both walls are fixed-width rows. Recheck the gap only on resuming.
+          len = copy.offsetLeft - wall.offsetLeft;
           x = belt.scrollLeft;
           last = performance.now();
-          this.raf = requestAnimationFrame(tick);
+          if (len > 0) raf = requestAnimationFrame(tick);
         };
-        this.io = new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); });
-        this.io.observe(belt);
+        const stop = watchMotion(belt, rack, visible => {
+          active = visible && !rack.classList.contains('powered-off');
+          belt.classList.toggle('run', motion());
+          if (!motion() && copy) { copy.remove(); copy = null; }
+          run();
+        });
+        this.stop = () => { stop(); clearTimeout(rest); };
         more?.addEventListener('toggle', () => { belt.scrollLeft = 0; run(); });
-        const hold = () => { rest = performance.now() + REST; };
-        belt.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') over = true; });
-        belt.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') over = false; });
-        belt.addEventListener('touchstart', () => { touch = true; }, { passive: true });
+        const hold = () => {
+          clearTimeout(rest);
+          rest = setTimeout(() => { rest = 0; run(); }, REST);
+          run();
+        };
+        belt.addEventListener('focusin', run);
+        belt.addEventListener('focusout', () => queueMicrotask(run));
+        belt.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { over = true; run(); } });
+        belt.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { over = false; run(); } });
+        belt.addEventListener('touchstart', () => { touch = true; run(); }, { passive: true });
         ['touchend', 'touchcancel'].forEach((n) => belt.addEventListener(n, () => { touch = false; hold(); }, { passive: true }));
         belt.addEventListener('wheel', hold, { passive: true });
       },
-      destroy() { cancelAnimationFrame(this.raf); this.io?.disconnect(); },
+      destroy() { this.stop?.(); },
     }));
 
     // A contact with no link, only a name (Discord): a click shows the name on the tape for a while and copies it.
@@ -794,21 +828,24 @@
   // ---------- the 88x31 buttons ----------
   // About 150 small pictures, a request each, far down the rack. They are lazy in the markup, so the page above them
   // loads first; but a wall that starts loading only as it scrolls into view shows empty frames for a moment (longer
-  // on a slow link). So, once the page has loaded and the browser has nothing to do, the pictures are fetched a few at
-  // a time, before anyone gets to them. A visitor saving data or on a 2g link keeps them lazy. What did not come is
-  // asked for again (mend).
+  // on a slow link). Start idle batches just before the visitor reaches the wall, and pause when they leave.
+  // A visitor saving data or on a 2g link keeps them lazy. What did not come is asked for again (mend).
   const buttons = () => [...document.querySelectorAll('#rack-body :is(.wall:not(.copy) .b88 img, img.b88)')];
   const idle = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 2000 }) : (fn) => setTimeout(fn, 300);
-  let warming = 0; // the number of the latest run: a rack swapped in starts a new one, and the old one stops
+  let warming = 0, near = false, repair = 0;
+  const active = () => near && !document.hidden && navigator.onLine !== false;
   function warm() {
     const run = ++warming;
-    mend(run);
+    clearTimeout(repair);
+    repair = 0;
+    if (!active()) return;
+    mend();
     const c = navigator.connection;
     if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
     const queue = buttons().filter((i) => i.loading === 'lazy' && !i.complete);
     const next = () => {
-      if (run !== warming) return;
-      const batch = queue.splice(0, 8).filter((i) => i.isConnected);
+      if (run !== warming || !active()) return;
+      const batch = queue.splice(0, 8).filter((i) => i.isConnected && !i.complete);
       if (!batch.length) { if (queue.length) idle(next); return; }
       // The next few when these are in (or have failed), or after a while if one of them never says.
       let left = batch.length, went = false;
@@ -820,8 +857,9 @@
         i.addEventListener('error', one, { once: true });
         i.loading = 'eager';
       });
+      checkSoon();
     };
-    idle(next);
+    if (queue.length) idle(next);
   }
 
   // A picture whose request failed (a blip of the network, the server restarting), before the scripts ran too, stays
@@ -830,17 +868,20 @@
   // at once. By an address of its own (?retry=): by the same one the browser would go on waiting for the first request.
   const TRIES = 4, HUNG = 6000, AT_ONCE = 8;
   let asked = new WeakMap(); // picture -> { n: times asked again, at: when it was last asked for }
-  function mend(run) {
-    if (run !== warming) return;
+  function checkSoon() {
+    if (repair || !active()) return;
+    repair = setTimeout(() => { repair = 0; mend(); }, 1000);
+  }
+  function mend() {
+    if (!active()) return;
     const now = performance.now();
     let left = false, sent = 0;
     for (const i of buttons()) {
-      if (i.complete && i.naturalWidth) continue;
+      if (i.complete ? i.naturalWidth : i.loading === 'lazy') continue;
       let a = asked.get(i);
       if (!a) asked.set(i, a = { n: 0, at: now });
       if (a.n >= TRIES) continue;
       left = true;
-      if (!i.complete && i.loading === 'lazy') { a.at = now; continue; } // its turn has not come
       if (now - a.at < (i.complete ? 1000 * 3 ** a.n : HUNG * (a.n + 1)) || sent >= AT_ONCE) continue;
       a.n++;
       a.at = now;
@@ -851,11 +892,29 @@
       // The belt's copy waits for the same request.
       [i, ...document.querySelectorAll('.wall.copy .b88 img')].forEach((n) => { if (n.src === was) n.src = url.href; });
     }
-    if (left) setTimeout(() => mend(run), 1000);
+    if (left) checkSoon();
+  }
+  // Native lazy loads (also on data-saving connections) can fail after the idle batches.
+  document.addEventListener('error', e => {
+    if (e.target.matches?.('#rack-body .b88 img, #rack-body img.b88')) checkSoon();
+  }, true);
+  const nearby = window.IntersectionObserver && new IntersectionObserver(entries => {
+    const e = entries[entries.length - 1];
+    if (!e.target.isConnected) return;
+    near = e.isIntersecting;
+    warm();
+  }, { rootMargin: '900px 0px' });
+  function watchButtons() {
+    nearby?.disconnect();
+    const block = document.querySelector('#rack-body .stick.mine');
+    near = !!block && !nearby;
+    if (block) nearby?.observe(block);
+    warm();
   }
   // The network is back: whatever had run out of tries has them anew.
   addEventListener('online', () => { asked = new WeakMap(); warm(); });
-  if (document.readyState === 'complete') warm(); else addEventListener('load', warm);
-  setTimeout(() => { if (!warming) warm(); }, 10000); // a picture above that hangs holds the page's load event back
-  document.addEventListener('rack:landed', warm);
+  document.addEventListener('visibilitychange', warm);
+  document.addEventListener('rack:swap', watchButtons);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchButtons);
+  else watchButtons();
 })();

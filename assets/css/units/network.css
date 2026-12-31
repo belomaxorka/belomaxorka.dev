@@ -92,23 +92,26 @@
 /* Full-width 1U panels have room for a deeper brush and two rows of full-size jacks.
    The pitch of the patch panel's twenty spares stays fixed so the legends still fit. */
 @media (min-width: 1032px) {
-  :is(.patch, .brush, .tor, .rtr) .silk { font-size: 11px; letter-spacing: .12em; }
+  :is(.patch, .brush, .tor, .rtr) .silk, .u.sw .silk { font-size: var(--silk-size); letter-spacing: .12em; }
   :is(.patch, .tor, .rtr) .brand { font-size: 14px; }
   .pp-id .silk { max-width: 12ch; line-height: 1.25; }
   .pp-ports .pn, .sfp-port[data-to]::before { font-size: 10px; }
   .pp-ports .port { padding-top: 11px; }
-  .brush .slot { height: 50px; }
+  .brush .slot { height: 44px; }
   .tor-ports { grid-auto-columns: 24px; gap: 5px 8px; }
   .tp { gap: 2px; }
-  .tp .jack, .rtr-ports .jack { width: 24px; height: 19px; }
+  .tp .jack, .rtr-ports .jack, .u.sw .port .jack { width: 24px; height: 19px; }
   .tp .led, .sfp-port .led { width: 5px; height: 5px; }
   .tor-sfp { gap: 9px; }
   .sfp { width: 30px; height: 17px; }
   .rtr .face { column-gap: 10px; }
   .rtr .uplinks { gap: 8px; padding-left: 9px; margin-left: 3px; }
-  .rtr .port.up .tape { font-size: 11px; padding: 3px 5px 2px; }
-  .rtr .lcd { font-size: 18px; padding: 6px 10px; }
+  .rtr .port.up .tape { font-size: var(--silk-size); padding: 3px 5px 2px; }
+  .rtr .lcd { font-size: var(--lcd-compact); padding: 6px 10px; }
   .rtr .leds { font-size: 10px; column-gap: 8px; }
+  .u.sw .port { min-height: var(--key-height); }
+  .u.sw .tape { font-size: var(--label-size); padding-block: 4px 3px; }
+  .u.sw .port .led { width: 7px; height: 7px; }
 }
 
 /* ---------- network cards and the vertical organiser (app.js) ---------- */

@@ -21,10 +21,11 @@
 .ups .meta b { color: var(--ink); font-weight: 600; }
 @media (min-width: 1032px) {
   .ups .face { column-gap: 12px; }
-  .ups .lcd { padding-block: 14px; font-size: 23px; }
+  .u.ups .utest { min-height: 28px; font-size: var(--silk-size); }
+  .ups .lcd { padding-block: 14px; font-size: var(--lcd-size); }
   .ups .sticker { margin-top: 12px; }
-  .ups .meta { flex: 1 1 320px; gap: 6px; font-size: 14px; text-wrap: balance; }
-  .ups .silk { font-size: 12px; }
+  .ups .meta { flex: 1 1 320px; gap: 5px; font-size: var(--text-size); text-wrap: balance; }
+  .ups .silk { font-size: var(--silk-size); }
 }
 @media (max-width: 560px) {
   .ups .lcd { font-size: 18px; padding-right: 10px; }

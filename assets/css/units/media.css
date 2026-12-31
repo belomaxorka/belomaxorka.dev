@@ -15,10 +15,10 @@
 .vu i.on.w { background: var(--led-warn); box-shadow: 0 0 4px var(--led-warn); }
 .vu i.on.e { background: var(--led-err); box-shadow: 0 0 4px var(--led-err); }
 @media (min-width: 1032px) {
-  .media .tray { width: 124px; height: 124px; }
-  .media .lcd { font-size: 28px; padding: 12px 14px; }
-  .media .lcd .row2 { font-size: 21px; }
-  .vu { gap: 5px; }
-  .vu i { height: 14px; }
-  .vu .silk { font-size: 12px; }
+  .media .tray { width: 112px; height: 112px; }
+  .media .lcd { font-size: var(--lcd-size); padding: 12px 14px; line-height: 1.15; }
+  .media .lcd .row2 { font-size: var(--lcd-compact); }
+  .vu { gap: 4px; }
+  .vu i { height: 12px; }
+  .vu .silk { font-size: var(--silk-size); }
 }
