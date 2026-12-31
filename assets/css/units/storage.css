@@ -36,12 +36,9 @@
 .array.off .array-state b { visibility: hidden; }
 .array-panel { display: grid; gap: 10px; }
 .array-panel strong { font-size: 12px; color: var(--ink); }
-.array-panel .lcd {
-  display: grid; gap: 7px; padding: 13px; font: 500 14px/1.2 var(--f-text); letter-spacing: 0;
-  font-variant-numeric: tabular-nums; text-shadow: none;
-}
+.array-panel .lcd { display: grid; gap: 7px; padding: 13px; font-size: var(--lcd-size, 20px); }
 .array-panel .lcd span { display: flex; justify-content: space-between; align-items: center; gap: 3px; white-space: nowrap; }
-.array-panel b { font-weight: 600; font-size: 16px; }
+.array-panel b { font-weight: inherit; }
 @media (max-width: 860px) {
   .array .face { grid-template-columns: minmax(0, 1fr) 132px; gap: 10px; }
   .array-bay { padding: 7px 5px; }
@@ -52,13 +49,11 @@
   .array-bays { height: 102px; gap: 3px; padding: 3px; }
   .array-panel { grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
   .array-panel .lcd { grid-auto-flow: column; gap: 12px; padding: 8px 12px; }
-  .array-panel b { font-size: 14px; }
 }
 @media (max-width: 560px) {
   .array-panel { grid-template-columns: 1fr; }
   .array-panel strong { display: none; }
-  .array-panel .lcd { padding: 8px; font-size: 12px; gap: 6px; }
-  .array-panel b { font-size: 13px; }
+  .array-panel .lcd { padding: 6px 8px; gap: 6px; }
   .array-bay { gap: 4px; padding: 5px 2px; }
   .array-id, .array-state { justify-content: center; }
   .array-state { flex-direction: column; gap: 3px; }
@@ -70,7 +65,7 @@
   .array-id .silk { display: none; }
   .array-panel .lcd span { flex-direction: column; gap: 1px; }
   .array-panel .lcd { padding-block: 5px; }
-  .array-bays { height: 95px; }
+  .array-bays { height: 82px; }
 }
 
 /* The drawer stays in place while the history inside it refreshes. */
