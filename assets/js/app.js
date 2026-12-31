@@ -480,15 +480,17 @@
     const units = Rack.units(body, '[data-net]');
     // Offline captions for units on the network (network.css): "no link", and "no internet" for wan ones. htmx brings
     // units anew, so they are set on every layout. The photo counter (.gal-ctl) is not a network screen.
+    const nolink = body.dataset.nolink || '', nonet = body.dataset.nonet || '';
     units.forEach(u => u.querySelectorAll('.lcd, .screen, .photo').forEach(d => {
       if (d.closest('.gal-ctl')) return;
-      d.dataset.nolink = body.dataset.nolink || '';
-      if (u.dataset.net === 'wan') d.dataset.nonet = body.dataset.nonet || '';
-      else delete d.dataset.nonet;
+      if (d.dataset.nolink !== nolink) d.dataset.nolink = nolink;
+      if (u.dataset.net === 'wan') {
+        if (d.dataset.nonet !== nonet) d.dataset.nonet = nonet;
+      } else if ('nonet' in d.dataset) delete d.dataset.nonet;
     }));
     units.filter((u) => !u.dataset.host).forEach((u) => {
       // The class every time: htmx, swapping the unit, restores its class from the response on settle.
-      u.classList.add('has-nic');
+      if (!u.classList.contains('has-nic')) u.classList.add('has-nic');
       if (u.querySelector(':scope > .nic')) return;
       const n = document.createElement('span');
       n.className = 'nic';
@@ -512,17 +514,18 @@
   // grab point. cords.loose: units whose card found no free port; cords.cards: whether cards are drawn at this width.
   function cables() {
     const live = document.getElementById('cables');
-    const room = document.getElementById('room');
-    if (!live || !room) return [];
-    // Drawn into a copy off the page and put in place at the end: changing the live SVG between geometry reads makes the
-    // browser restyle the whole room (its :has() rules), and while a drawer slides this runs every frame.
+    if (!live) return [];
+    // Draw off the page: changing the live SVG between geometry reads would restyle the whole room.
     const svg = live.cloneNode(false);
-    const R = room.getBoundingClientRect();
+    const R = live.getBoundingClientRect();
     const cords = route(svg, R);
     live.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`);
     live.replaceChildren(...svg.childNodes);
-    // The ports' lamps are net.js's: lit for the cords with a link.
-    Rack.roleOf(Rack.body(), 'switch')?.querySelectorAll(':is(.tp, .sfp-port).link').forEach(t => t.classList.remove('link'));
+    // net.js updates the links in place. Only extinguish ports that lost their cord altogether.
+    const occupied = new Set(cords.map(c => c.port));
+    Rack.roleOf(Rack.body(), 'switch')?.querySelectorAll(':is(.tp, .sfp-port):is(.link, .linking)').forEach(t => {
+      if (!occupied.has(t)) t.classList.remove('link', 'linking');
+    });
     return cords;
   }
 
@@ -539,9 +542,9 @@
     const tor = Rack.roleOf(Rack.body(), 'switch');
     if (!rack || !tor) return cords;
     const cap = box(rack.querySelector('.cap'));
-    const port = (n) => tor.querySelector(`.tp[data-port="${n - 1}"]`);
+    const ports = [...tor.querySelectorAll('.tp')];
+    const port = (n) => ports[n - 1]; // template order, including the hidden ports
     const used = new Set();
-    const wireNo = () => svg.querySelectorAll(':scope > g').length - 1;
 
     // net.js knows which cords of this rack are pulled: it draws their tail and plug; here the rest of the way to the
     // switch (or to the trays).
@@ -552,7 +555,7 @@
       const out = pulled.has(key);
       cable(svg, out ? `M${xy(tail[3])} ${rest}` : `M${xy(tail[0])} C${xy(tail[1])}, ${xy(tail[2])}, ${xy(tail[3])} ${rest}`, color, w);
       if (!out) seat(svg, at, color);
-      cords.push({ key, type, port, wire: wireNo(), grab: true, color, w, tail, at: { x: at.cx, y: at.cy }, hit: hit || { x: at.cx, y: at.cy, r: 15 } });
+      cords.push({ key, type, port, wire: cords.length, grab: true, color, w, tail, at: { x: at.cx, y: at.cy }, hit: hit || { x: at.cx, y: at.cy, r: 15 } });
       return out;
     };
 
@@ -570,7 +573,7 @@
       seat(svg, p, RING[i]);
       used.add(n);
       // The ring's cords cannot be pulled: their jacks are the ring's links, and the ring always works.
-      cords.push({ key: 'ring' + (i + 1), type: 'ring', port: t, wire: wireNo() });
+      cords.push({ key: 'ring' + (i + 1), type: 'ring', port: t, wire: cords.length });
     });
 
     // Guests online (data-guests on <html>, live.js): a cord per other guest from a free patch panel jack to a free port of
@@ -578,7 +581,7 @@
     const guests = Rack.reached() ? +document.documentElement.dataset.guests || 0 : 0;
     const free = rack.querySelector('.patch .pp-free');
     // On the 24-port face the spares have two rows; leave the bottom row's numbers clear.
-    const edge = free?.offsetParent ? box(free).b : 0;
+    const edge = guests && free?.offsetParent ? box(free).b : 0;
     const spare = edge ? [...free.querySelectorAll('.jack')].filter(j => j.offsetParent).map(box).filter(j => j.b <= edge && edge - j.b < 8) : [];
     let g = 0;
     for (let n = 9; g < guests && g < spare.length; g++, n += 2) {
@@ -594,7 +597,7 @@
       seat(svg, j, GUEST);
       seat(svg, p, GUEST);
       used.add(n);
-      cords.push({ key: 'guest' + (g + 1), type: 'guest', port: t, wire: wireNo() });
+      cords.push({ key: 'guest' + (g + 1), type: 'guest', port: t, wire: cords.length });
     }
     drawnGuests = g;
 
@@ -603,17 +606,17 @@
     const vmEl = rack.querySelector('#rack-body > .vm');
     // The brush under the switch, if it is on screen (a phone has none: network.css).
     const lowEl = tor.nextElementSibling?.classList.contains('brush') && tor.nextElementSibling.offsetParent ? tor.nextElementSibling : null;
+    const low = lowEl ? box(lowEl) : null, lane = vmEl?.offsetParent ? box(vmEl) : null;
     // Up into the yellow duct on the ceiling: the entry on its axis (the .mark lines, hall.css); without the
     // marks or with the duct below the roof, straight up. The tail runs from the jack to the brush.
     // Without the organiser (narrow: network.css) the router's WAN goes out of its jack's top left, over the router's
     // name, and up the rack's left side; the switch's uplink would cross its ports, so it has none there.
-    const fiber = (key, from, color, label, port = null, lane = 0) => {
-      const side = !!vmEl?.offsetParent;
+    const [above, j] = [...rack.parentElement.querySelectorAll('.duct .mark')].map(box);
+    const fiber = (key, from, color, label, port = null, track = 0) => {
+      const side = !!lane;
       if (!side && key !== 'wan') return;
-      const x = side ? box(vmEl).r - 2 - lane * 4.5 : box(rack).x - 5;
-      const y = side ? (lowEl ? box(lowEl).cy + 11 + lane * 4 : from.y - 14) : Math.min(from.y - 4, box(rtr).cy - 12);
-      const marks = [...document.querySelectorAll('.hall .mark')].filter(m => m.offsetParent).map(box);
-      const j = marks.reduce((a, m) => (!a || Math.abs(m.cy - 40) < Math.abs(a.cy - 40) ? m : a), null);
+      const x = side ? lane.r - 2 - track * 4.5 : box(rack).x - 5;
+      const y = side ? (low ? low.cy + 11 + track * 4 : from.y - 14) : Math.min(from.y - 4, box(rtr).cy - 12);
       const r = 14, s = j && Math.sign(j.cx - x) || 1;
       const top = j && j.cy < cap.y - 30
         ? `L${x} ${j.cy + r} Q${x} ${j.cy}, ${x + s * r} ${j.cy} L${j.cx} ${j.cy}`
@@ -623,8 +626,8 @@
         : [{ x: from.cx, y: from.y + 2 }, { x: from.cx, y: y - 4 }, { x: from.cx - 6, y }, { x: from.cx - 16, y }];
       const up = side ? `C${x + 4} ${y}, ${x} ${y - 6}, ${x} ${y - 18}` : `Q${x} ${y}, ${x} ${y - 8}`;
       pullable(key, port ? 'uplink' : 'wan', port, from, color, 3, tail, `L${x + (side ? 14 : 8)} ${y} ${up} L${x} ${cap.y + 4} ${top}`);
-      if (!lane && j && j.cy < cap.y - 30) {
-        const n = marks[Math.max(0, marks.indexOf(j) - 1)];
+      if (!track && j && j.cy < cap.y - 30) {
+        const n = above;
         const len = Math.hypot(n.cx - j.cx, n.cy - j.cy) || 1;
         const ux = (n.cx - j.cx) / len * 11, uy = (n.cy - j.cy) / len * 11, vx = -uy * .6, vy = ux * .6;
         const p = (a, b) => `${(j.cx + a * ux + b * vx).toFixed(1)} ${(j.cy + a * uy + b * vy).toFixed(1)}`;
@@ -645,12 +648,12 @@
     const bottom = () => { while (next <= 24 && (used.has(next) || !port(next)?.offsetParent)) next += 2; return next <= 24 ? next : 0; };
     if (rtr) {
       const lan = box(rtr.querySelector('[data-port="lan"]'));
-      const last = [...tor.querySelectorAll('.tp')].filter(t => t.offsetParent && Number(t.dataset.port) % 2 === 1).pop();
+      const last = ports.findLast(t => Number(t.dataset.port) % 2 === 1 && t.offsetParent);
       if (last) {
         const p = box(last.querySelector('.jack')), n = Number(last.dataset.port) + 1;
         const c = [{ x: lan.cx, y: lan.y + 2 }, { x: lan.cx, y: lan.y - 22 }, { x: p.cx, y: p.b + 22 }, { x: p.cx, y: p.b - 3 }];
         // The tail runs from the router to the brush between it and the switch: a pulled cord hangs from it.
-        const [tail, rest] = split(c, lowEl ? cross(c, box(lowEl).cy) : .5);
+        const [tail, rest] = split(c, low ? cross(c, low.cy) : .5);
         pullable('lan', 'lan', last, lan, LAN, 3.5, tail, `C${xy(rest[1])}, ${xy(rest[2])}, ${xy(rest[3])}`);
         seat(svg, p, LAN);
         used.add(n);
@@ -667,13 +670,10 @@
     }
 
     // Network cards: left into the vertical organiser, up along it to the switch, under it right to the port.
-    const vm = rack.querySelector('#rack-body > .vm');
-    if (!vm || !vm.offsetParent) return cords;
+    if (!lane) return cords;
     cords.cards = true;
-    const lane = box(vm);
     const nics = [...rack.querySelectorAll('#rack-body > .u > .nic')];
     // Across through the brush organiser under the switch (if there is one), otherwise right under the switch.
-    const low = lowEl ? box(lowEl) : null;
     const yBase = low ? low.cy - 20 : box(tor).b + 6;
     nics.forEach((nic, i) => {
       const u = nic.parentElement, n = bottom();
@@ -691,14 +691,18 @@
     return cords;
   }
 
-  // The rack changed height: redraw the cables. The observer runs after layout and before paint, so the cables move in
-  // the same frame as the units; snap changes heights a frame later, so it does not loop. Each rack gets its own.
-  // The rack's height is fixed while its units fit, so the plates are watched too: they give a unit the space it takes.
-  let watched = null, filler = null;
+  // The plates give each unit the space it takes, so they can shrink while the rack stays the same height.
+  // Ignore the initial observation and the sizes we just laid out. Writing heights inside the observer would
+  // trigger another resize in the same frame, so coalesce outside changes into the next frame.
+  let watched = null, filler = null, measured = '';
+  const rackSize = () => {
+    const s = getComputedStyle(watched); // fractional CSS pixels, independent of the aisle's transforms
+    return `${s.width}x${s.height}/${filler && getComputedStyle(filler).height}`;
+  };
   // Laid out: the cables are in place. The cords go to net.js; power.js redraws the power cables.
   const laidout = (cords) => document.dispatchEvent(new CustomEvent('rack:laidout', { detail: { cords, loose: cords.loose || [], cards: cords.cards !== false } }));
   const ro = window.ResizeObserver ? new ResizeObserver(() => {
-    laidout(cables()); later();
+    if (watched?.isConnected && rackSize() !== measured) later();
   }) : null;
   // A textarea the visitor drags smaller: snap's min-height keeps the unit (and the rack) as tall, so the observer above
   // stays quiet. So the textareas are watched themselves; the first call is the one observe() makes, not a drag.
@@ -712,6 +716,7 @@
     if (moved) later();
   }) : null;
   function layout() {
+    if (pending) { cancelAnimationFrame(pending); pending = 0; }
     const body = Rack.body();
     if (ro && body && body !== watched) { if (watched) ro.unobserve(watched); ro.observe(body); watched = body; }
     const plates = body?.querySelector(':scope > .plates') || null;
@@ -720,11 +725,16 @@
       fields.forEach((_, t) => { if (!t.isConnected) { fro.unobserve(t); fields.delete(t); } });
       body?.querySelectorAll('textarea').forEach((t) => { if (!fields.has(t)) { fields.set(t, undefined); fro.observe(t); } });
     }
-    wire(); snap(); laidout(cables());
+    // PSU insets change the right-hand ports' positions. Fit them before measuring any jack.
+    document.dispatchEvent(new Event('rack:mount'));
+    wire();
+    snap();
+    if (ro && body) measured = rackSize();
+    laidout(cables());
   }
 
   let pending = 0;
-  const later = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(layout); };
+  const later = () => { pending ||= requestAnimationFrame(layout); };
   document.addEventListener('DOMContentLoaded', layout);
   addEventListener('load', layout);
   if (document.fonts) document.fonts.ready.then(later);
@@ -733,13 +743,15 @@
   // htmx settles a swapped unit with the server's attributes: its style loses snap()'s min-height, so the page would be
   // shorter for whoever measures it first (and a visitor at its bottom scrolled up); its class loses the card's and the
   // inlet's insets (wire() here, power.js), so the unit is not its real width either. So the old unit's height back at
-  // once (the first settled element may be an out-of-band one, the palette), and snap once every handler has given the
-  // classes back, before the paint; the cables next frame.
+  // once (the first settled element may be an out-of-band one, the palette). One pass for the entire swap after
+  // the handlers have restored their classes, before paint.
+  let settling = false;
   document.addEventListener('htmx:afterSettle', (e) => {
     const was = e.detail.target, now = was?.id && document.getElementById(was.id);
     if (now && now !== was && !now.style.minHeight) now.style.minHeight = was.style.minHeight;
-    queueMicrotask(() => { wire(); snap(); });
-    later();
+    if (settling) return;
+    settling = true;
+    queueMicrotask(() => { settling = false; layout(); });
   });
   // A unit or a drawer htmx swaps out: its components are destroyed now. Alpine's own clean-up skips a removed element
   // it never started, which a unit of the first page is, so the old guestbook form would keep its draft timer and its
@@ -776,38 +788,8 @@
   }).observe(document, { subtree: true, attributeFilter: ['open'] });
 
   // The rack lost or got the internet (net.js): the other visitors' cords go or come.
-  // Not while the cords are being drawn (.draw): drawn anew they would skip to the end; then once that is over.
-  let owed = false;
-  document.addEventListener('rack:net', () => { if (document.querySelector('#cables.draw')) owed = true; else later(); });
-  // The rack was swapped without a reload (assets/js/aisle.js): lay it out at once, before it is shown.
+  document.addEventListener('rack:net', later);
   document.addEventListener('rack:swap', layout);
-  // It has arrived: the cables in place, drawn from the jack to the router, plugs seated in the ports (cables.css, .draw).
-  let drawn = 0;
-  document.addEventListener('rack:landed', (e) => {
-    layout();
-    const svg = document.getElementById('cables');
-    const draw = !!svg && !e.detail?.quiet && motion();
-    if (draw) {
-      let i = -1, k = 0;
-      for (const n of svg.children) {
-        if (n.tagName === 'g') {
-          i++; k = 0;
-          n.querySelectorAll('path').forEach(p => p.setAttribute('pathLength', '100'));
-        }
-        n.style.setProperty('--i', Math.max(0, i));
-        if (n.tagName !== 'g') n.style.setProperty('--k', n.classList.contains('boot') ? k - 1 : k++);
-      }
-      svg.classList.add('draw');
-      clearTimeout(drawn);
-      drawn = setTimeout(() => {
-        svg.classList.remove('draw');
-        if (owed) { owed = false; later(); }
-      }, 1600);
-    }
-    // The rack comes online (net.js): a unit when its cord's plug reaches the port, wire i after lag + i*step ms
-    // (cables.css: a wire .55 s, its plug after 480 ms for .3 s, each wire 70 ms after the previous). No drawing: all at once.
-    document.dispatchEvent(new CustomEvent('rack:drawing', { detail: draw ? { lag: 700, step: 70 } : null }));
-  });
 
   // ---------- the 88x31 buttons ----------
   // About 150 small pictures, a request each, far down the rack. They are lazy in the markup, so the page above them

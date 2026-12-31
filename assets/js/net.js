@@ -1,8 +1,8 @@
 // The rack's network: the units' links and the patch cords that pull out like the power plugs (power.js).
 // A unit is online while its cord is in and the switch and the router run; otherwise its screens say "link lost" or
 // "no internet", its lamps go dark and it is not refreshed (it catches up once back). A pulled cord hangs; brought back
-// (or tapped) it goes in and the link comes up after a couple of seconds. While a rack's cables are drawn its units are
-// offline. Pulling the router's LAN or WAN drops internet for the row, either end of a fibre for its rack. Ring cords do not
+// (or tapped) it goes in and the link comes up after a couple of seconds.
+// Pulling the router's LAN or WAN drops internet for the row, either end of a fibre for its rack. Ring cords do not
 // pull out. app.js draws the cords and asks Rack.pulled() which are out; the state is the visitor's (localStorage, half
 // an hour, per rack).
 (() => {
@@ -27,13 +27,10 @@
   const held = (r) => hand?.of(r.key) || null;
 
   // ---------- links ----------
-  // The rack has arrived: boot, the cables have not started drawing yet and nothing has a link; then waiting, whose plug is not in yet.
-  let boot = false, timers = [];
-  const waiting = new Set();
   // Plugged back in by hand: the link is negotiated for LINK_UP ms (cord key -> its timer).
   const LINK_UP = 2000;
   const linking = new Map();
-  const down = (k) => pulled(k) || boot || waiting.has(k) || linking.has(k);
+  const down = (k) => pulled(k) || linking.has(k);
   const unitOf = Rack.unitOf;
 
   // Every unit's place on the network, from the rack's topology (rack.js), one place for every cause. A link: the switch
@@ -181,7 +178,13 @@
   // The layout (app.js): this rack's cords and where they are. Pulled ones hang from the organiser; the rack moved, they hang there still.
   function relayout(e) {
     const id = here();
-    if (id !== rack) { ropes.clear(); forget(); rack = id; }
+    if (id !== rack) {
+      linking.forEach(clearTimeout);
+      linking.clear();
+      ropes.clear();
+      forget();
+      rack = id;
+    }
     cords = e.detail?.cords || [];
     loose = e.detail?.loose || [];
     cards = e.detail?.cards !== false;
@@ -189,7 +192,7 @@
     if (!room) return;
     svg = document.getElementById('net');
     if (!svg) {
-      svg = el('svg', { id: 'net', class: 'cables net', 'aria-hidden': 'true' }, room);
+      svg = el('svg', { id: 'net', class: 'cables net', 'aria-hidden': 'true' }, room.querySelector('.rack-scene'));
       views.clear(); // a new room: the cords are drawn anew in it
       hand = Rack.hand(svg, () => room, {
         take: (k) => cords.some((c) => c.key === k && c.grab) && { out: pulled(k) },
@@ -379,30 +382,4 @@
   document.addEventListener('rack:unit', () => queueMicrotask(sync));
   // The hall's breaker: the rack feeding the row may be on battery now.
   document.addEventListener('rack:mains', sync);
-  // A new rack (aisle.js): it is moving, so the cables will be drawn, and until then nothing has a link.
-  document.addEventListener('rack:swap', (e) => {
-    timers.forEach(clearTimeout);
-    timers = [];
-    waiting.clear();
-    linking.forEach(clearTimeout);
-    linking.clear();
-    boot = !!e.detail && !e.detail.quiet && motion();
-    sync();
-  });
-  // The cables are being drawn (app.js): each unit comes online when its cord's plug reaches the port. Not drawn (the
-  // swap was cut short, animations off): all at once.
-  document.addEventListener('rack:drawing', (e) => {
-    timers.forEach(clearTimeout);
-    timers = [];
-    waiting.clear();
-    const d = e.detail;
-    if (boot && d) {
-      for (const c of cords) {
-        waiting.add(c.key);
-        timers.push(setTimeout(() => { waiting.delete(c.key); sync(); }, d.lag + c.wire * d.step));
-      }
-    }
-    boot = false;
-    sync();
-  });
 })();

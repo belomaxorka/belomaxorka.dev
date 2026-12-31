@@ -1,9 +1,9 @@
 // What the rack's scripts share (window.Rack); loaded before them. They also talk through events on document:
 //   rack:layout   (any → app.js)        lay the rack out again
+//   rack:mount    (app.js → power.js)   fit the power inlets before measuring the jacks
 //   rack:laidout  (app.js → all)        laid out; detail.cords, .loose (cards without a free port), .cards (drawn here)
 //   rack:swap     (aisle.js → all)      another rack is in the room; detail.quiet: no animation
 //   rack:landed   (aisle.js → all)      it has arrived; detail.dir: 1 forward, -1 back; detail.quiet: without the camera's move
-//   rack:drawing  (app.js → net.js)     the cords are being drawn; detail: { lag, step } in ms, or null
 //   rack:unit     (power.js → unit)     a unit went dark or booted; detail.key, detail.on
 //   rack:power    (power.js → all)      the whole rack went dark or came back; detail.on
 //   rack:plug     (power.js → all)      a power plug out or in; detail.key, detail.on

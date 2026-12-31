@@ -4,25 +4,28 @@
 <div class="room" id="room" data-rack="{{.Rack.ID}}" data-light="{{template "light" .}}" style="--cam:{{.Rack.N}}">
   {{template "hall" .}}
   {{template "aisle" .}}
-  <main class="rack{{if .Rack.Stub}} stub{{end}}" id="rack">
-    {{/* The home rack's <h1> is the name on the server; the others have only this caption. */}}
-    <div class="cap">{{if eq .Rack.Path "/"}}<span>{{template "cap" .}}</span>{{else}}<h1>{{template "cap" .}}</h1>{{end}}</div>
-    <div class="body" id="rack-body" data-nolink="{{t "net.lost"}}" data-nonet="{{t "net.nointernet"}}">
-      <div class="rail l" aria-hidden="true"></div>
-      <div class="rail r" aria-hidden="true"></div>
-      {{/* The "being mounted" blank and the plates over the free space (.plates) go above the UPS (it is at the bottom of
-           every rack), and at the end without a UPS. */}}
-      {{$filled := false}}
-      {{range .Rack.Units}}
-      {{if eq . "ups"}}{{template "fill" $}}{{$filled = true}}{{end}}
-      {{unit . $}}
-      {{if has (print "detail-" .)}}{{if eq . $.Open}}{{template "drawer" $}}{{else}}<div class="drawer" id="drawer-{{.}}"></div>{{end}}{{end}}
-      {{end}}
-      {{if not $filled}}{{template "fill" .}}{{end}}
-    </div>
-    <div class="foot"></div>
-  </main>
-  <svg class="cables" id="cables" aria-hidden="true" data-uplink="{{t "cable.uplink"}}" data-uplink-r1="{{t "cable.uplink_r1"}}" data-power="{{t "cable.power"}}"></svg>
+  <div class="rack-scene">
+    <div class="duct" aria-hidden="true"><div class="plane"><i class="mark"></i><i class="mark"></i></div></div>
+    <main class="rack{{if .Rack.Stub}} stub{{end}}" id="rack">
+      {{/* The home rack's <h1> is the name on the server; the others have only this caption. */}}
+      <div class="cap">{{if eq .Rack.Path "/"}}<span>{{template "cap" .}}</span>{{else}}<h1>{{template "cap" .}}</h1>{{end}}</div>
+      <div class="body" id="rack-body" data-nolink="{{t "net.lost"}}" data-nonet="{{t "net.nointernet"}}">
+        <div class="rail l" aria-hidden="true"></div>
+        <div class="rail r" aria-hidden="true"></div>
+        {{/* The "being mounted" blank and the plates over the free space (.plates) go above the UPS (it is at the bottom of
+             every rack), and at the end without a UPS. */}}
+        {{$filled := false}}
+        {{range .Rack.Units}}
+        {{if eq . "ups"}}{{template "fill" $}}{{$filled = true}}{{end}}
+        {{unit . $}}
+        {{if has (print "detail-" .)}}{{if eq . $.Open}}{{template "drawer" $}}{{else}}<div class="drawer" id="drawer-{{.}}"></div>{{end}}{{end}}
+        {{end}}
+        {{if not $filled}}{{template "fill" .}}{{end}}
+      </div>
+      <div class="foot"></div>
+    </main>
+    <svg class="cables" id="cables" aria-hidden="true" data-uplink="{{t "cable.uplink"}}" data-uplink-r1="{{t "cable.uplink_r1"}}" data-power="{{t "cable.power"}}"></svg>
+  </div>
   {{/* The hall's breaker, light switch and torch (power.js, live.js): hidden until JS shows them. */}}
   <button class="breaker" type="button" hidden aria-pressed="true" aria-label="{{t "cable.breaker_aria"}}"><span class="box"><i class="handle"></i></span><span class="lbl">{{t "cable.breaker"}}</span></button>
   <button class="lightsw" type="button" hidden data-labels="{{t "hall.light_modes"}}" data-aria="{{t "hall.light_aria"}}"><span class="plate"><i class="rocker"></i></span><span class="lbl"></span></button>

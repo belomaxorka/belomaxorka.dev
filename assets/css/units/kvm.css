@@ -89,7 +89,7 @@
 .pad.full canvas { width: auto; height: auto; max-width: 100%; max-height: 100%; }
 :root.pad-full { overflow: hidden; }
 /* Full screen: raise the rack and the unit over the aisle and the cables. */
-:root.pad-full .room > .rack { z-index: 70; }
+:root.pad-full .rack-scene, :root.pad-full .rack-scene > .rack { z-index: 70; }
 :root.pad-full .u.kvm { z-index: 80; }
 /* A phone on its side: the tools right of the canvas. */
 @media (orientation: landscape) and (max-height: 520px) {

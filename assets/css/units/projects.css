@@ -41,6 +41,16 @@
 .prj .more { justify-self: center; }
 .prj .face:has(> .more:not([open])) .bay.extra { display: none; }
 
+/* Keep the two lines of project copy between the label and the larger readout. */
+@media (min-width: 1032px) {
+  .prj .face { padding-block: 9px; }
+  .bay { gap: 6px; }
+  .prj-name .tape:not(.arch-tape) { font-size: 18px; }
+  .bay .silk { font-size: 11px; letter-spacing: .1em; }
+  .bay .lcd.two { font-size: 19px; }
+  .bay .key { font-size: 12px; min-height: 34px; }
+}
+
 /* Up to 760px a bay takes the whole width, one under the other. */
 @media (max-width: 760px) {
   .bays { grid-template-columns: minmax(0, 1fr); }

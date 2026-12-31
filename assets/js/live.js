@@ -236,11 +236,11 @@
   // background chatter (bg); returns how long it will run (ms), 0 when it does not.
   function travel(legs, bg) {
     if (!motion() || document.hidden || !legs || !legs.length) return 0;
-    const room = document.getElementById('room'), cab = document.getElementById('cables');
-    if (!room || !cab) return 0;
+    const cab = document.getElementById('cables');
+    if (!cab) return 0;
     let svg = document.getElementById('packets');
     if (!svg) {
-      svg = Rack.svg('svg', { id: 'packets', class: 'cables packets', 'aria-hidden': 'true' }, room);
+      svg = Rack.svg('svg', { id: 'packets', class: 'cables packets', 'aria-hidden': 'true' }, cab.parentElement);
     }
     svg.setAttribute('viewBox', cab.getAttribute('viewBox') || '');
     const total = legs.reduce((s, [p]) => s + Math.max(260, p.getTotalLength() * 1.1), 0);

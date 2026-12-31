@@ -19,6 +19,13 @@
 }
 .ups .meta { display: grid; gap: 4px; font-size: 13px; color: var(--dim); }
 .ups .meta b { color: var(--ink); font-weight: 600; }
+@media (min-width: 1032px) {
+  .ups .face { column-gap: 12px; }
+  .ups .lcd { padding-block: 14px; font-size: 23px; }
+  .ups .sticker { margin-top: 12px; }
+  .ups .meta { flex: 1 1 320px; gap: 6px; font-size: 14px; text-wrap: balance; }
+  .ups .silk { font-size: 12px; }
+}
 @media (max-width: 560px) {
   .ups .lcd { font-size: 18px; padding-right: 10px; }
   .ups .sticker { margin: -4px 0 0 8px; }

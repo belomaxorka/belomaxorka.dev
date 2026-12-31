@@ -4,6 +4,16 @@
 .cell { display: grid; justify-items: center; gap: 5px; text-align: center; }
 .cell .silk { font-size: 8.5px; letter-spacing: .08em; overflow-wrap: anywhere; }
 .mon .lcd { flex: 0 1 210px; font-size: 20px; }
+/* Three rows of eight leave room for the longer check names on the 2U face. */
+@media (min-width: 1032px) {
+  .mon .face { align-items: center; }
+  .matrix { grid-template-columns: repeat(min(var(--cols, 9), 8), minmax(0, 1fr)); row-gap: 14px; }
+  .cell { align-content: start; gap: 6px; }
+  .cell .led { width: 11px; height: 11px; }
+  .cell .silk { font-size: 10px; letter-spacing: .04em; }
+  .mon .lcd { flex-basis: 224px; padding: 12px; font-size: 24px; }
+  .mon .msgs li { align-self: center; }
+}
 @media (max-width: 760px) {
   .matrix { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

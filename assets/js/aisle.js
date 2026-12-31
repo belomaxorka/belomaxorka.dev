@@ -54,6 +54,7 @@
   async function go(url, { push = true, via = null } = {}) {
     const id = ++job;
     ctl?.abort();
+    stop();
     if (url.pathname + url.search === here) { // the same rack: just to the top (or to the anchor)
       aim = -1;
       wait(-1);
@@ -61,7 +62,6 @@
       reveal(url);
       return;
     }
-    stop();
     const to = indexOf(url.pathname);
     aim = to;
     wait(to, via);
@@ -82,13 +82,16 @@
     if (id !== job) return;
     wait(-1);
     const dest = page.url.pathname + page.url.search;
-    if (push) history.pushState({ rack: dest }, '', dest + url.hash);
-    here = dest;
-    hop(page.doc, shown(), to, url);
+    // A skipped View Transition still invokes its update callback. Commit the URL only
+    // when the matching room actually replaces the old one.
+    hop(shown(), to, url, (quiet) => {
+      if (push) history.pushState({ rack: dest }, '', dest + url.hash);
+      here = dest;
+      swap(page.doc, quiet);
+    });
   }
 
-  // The rack's whole page: the room and everything <head> needs. The rack's images (the cover, the avatars) are loaded
-  // ahead too, for 300 ms at most, so the rack arrives with them.
+  // Preload visible images without blocking navigation on a slow cover or avatar.
   async function load(url, signal) {
     // X-Rack-Swap: not a visit yet (it may never be shown); swap() reports the rack it shows.
     const res = await fetch(url.href, { signal, headers: { Accept: 'text/html', 'X-Rack-Swap': '1' } });
@@ -96,12 +99,10 @@
     if (!res.ok || final.origin !== location.origin) throw new Error('HTTP ' + res.status);
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
     if (!doc.getElementById('room') || !doc.getElementById('rack')) throw new Error('not a rack page');
-    const pics = [...doc.querySelectorAll('#rack img[src]:not([loading="lazy"])')].slice(0, 12).map((img) => {
+    for (const img of doc.querySelectorAll('#rack :is(.photo img, img.tray)[src]:not([loading="lazy"])')) {
       const i = new Image();
       i.src = img.getAttribute('src');
-      return i.decode().catch(() => {});
-    });
-    await Promise.race([Promise.all(pics), new Promise((ok) => setTimeout(ok, 300))]);
+    }
     return { doc, url: final };
   }
 
@@ -189,15 +190,14 @@
   };
 
   // ---------- the camera ----------
-  const VARS = ['--hop-d', '--hop-s', '--hop-oy', '--hop-ox', '--hop-ry', '--hop-dim', '--hop-blur', '--cam0'];
-  const CLASSES = ['hop', 'hop-vt', 'hop-fwd', 'hop-back', 'hop-signs', 'hop-land'];
-  const ms = (name, d) => { const v = getComputedStyle(root).getPropertyValue(name).trim(); return (parseFloat(v) || d) * (/ms$/.test(v) ? 1 : 1000); };
+  const VARS = ['--hop-d', '--hop-s', '--cam0'];
+  const CLASSES = ['hop', 'hop-vt', 'hop-fwd', 'hop-back', 'hop-signs'];
   let run = null; // the swap moving now: { dir, vt, ghost, timers, landed }
 
-  function hop(doc, from, to, url) {
+  function hop(from, to, url, update) {
     const dir = Math.sign(to - from), focus = focusOf();
-    if (!Rack.motion() || !dir || !$('#rack')) {
-      swap(doc, true);
+    if (!Rack.motion() || !dir || !$('#rack') || !CSS.supports('grid-template-rows', 'subgrid')) {
+      update(true);
       settle(from, focus, url);
       document.dispatchEvent(new CustomEvent('rack:landed', { detail: { dir, quiet: true } }));
       return;
@@ -205,55 +205,49 @@
     // The row's step: from this rack to its neighbour in the hall; no neighbours in sight (a narrow screen): the
     // rack's width and the aisle.
     const room = $('#room'), rack = $('#rack'), nb = $('#room .hall .nb.r');
-    const R = room.getBoundingClientRect(), K = rack.getBoundingClientRect();
+    const K = rack.getBoundingClientRect();
     const nbOn = nb && getComputedStyle(nb).display !== 'none';
     const D = nbOn ? nb.getBoundingClientRect().left + nb.offsetWidth / 2 - (K.left + K.width / 2) : K.width + 28;
-    const mid = innerHeight / 2;
-    const vars = {
-      '--hop-d': dir * Math.round(D) + 'px', '--hop-s': dir,
-      '--hop-oy': Math.round(mid - K.top) + 'px',
-      '--hop-ox': Math.round(K.left - R.left + K.width / 2) + 'px', '--hop-ry': Math.round(mid - R.top) + 'px',
-      '--hop-dim': nbOn ? .55 : 1, '--hop-blur': nbOn ? '1.2px' : '0px', '--cam0': room.style.getPropertyValue('--cam') || from + 1,
-    };
-    for (const k in vars) root.style.setProperty(k, vars[k]);
+    root.style.setProperty('--hop-d', dir * Math.round(D) + 'px');
+    root.style.setProperty('--hop-s', dir);
+    root.style.setProperty('--cam0', room.style.getPropertyValue('--cam') || from + 1);
     const me = run = { dir, timers: [], landed: false };
-    const on = () => {
+    const move = () => {
       if (run !== me) return;
+      me.moved = true;
+      update(false);
+      if (me.ghost) $('#room').append(me.ghost);
       root.classList.add('hop', dir > 0 ? 'hop-fwd' : 'hop-back', 'hop-signs');
-      me.timers.push(setTimeout(() => root.classList.remove('hop-signs'), 1400));
-    };
-    const cab = $('#cables'), pow = $('#power'), net = $('#net');
-    if (document.startViewTransition) {
-      // The old rack's cables as separate snapshots, so they leave with it.
-      cab?.style.setProperty('view-transition-name', 'hop-cables');
-      pow?.style.setProperty('view-transition-name', 'hop-power');
-      net?.style.setProperty('view-transition-name', 'hop-net');
-      root.classList.add('hop-vt');
-      me.vt = document.startViewTransition(() => { swap(doc, run !== me); on(); settle(from, focus, url); });
-      me.vt.ready.catch(() => {}); // a skipped transition (the tab hidden, the next click) is not an error
-      me.vt.finished.then(() => land(me), () => land(me));
-      me.vt.updateCallbackDone.catch(() => { location.href = url.href; });
-    } else {
-      me.ghost = ghost(room, rack, cab, pow, net);
-      swap(doc);
-      $('#room').append(me.ghost);
-      on();
       settle(from, focus, url);
-      me.timers.push(setTimeout(() => land(me), ms('--hop-t', .72)));
+    };
+    if (document.startViewTransition) {
+      root.classList.add('hop-vt');
+      me.vt = document.startViewTransition(move);
+      me.vt.ready.catch(() => {}); // hidden tab or another click
+      me.vt.updateCallbackDone.catch(() => { if (run === me) location.href = url.href; });
+      me.vt.finished.then(() => land(me), () => land(me));
+    } else {
+      me.ghost = ghost(room, rack);
+      move();
+      // Wait for the real end of the animation, even if the first frame was late.
+      const leaving = me.ghost.getAnimations().find((a) => a.animationName === 'hop-out');
+      if (leaving) leaving.finished.then(() => land(me), () => land(me));
+      else land(me);
     }
   }
 
-  // A copy of the old rack with its cables for browsers without View Transitions: no id, so Alpine and htmx leave it alone.
-  function ghost(room, rack, ...svgs) {
+  // Without View Transitions keep a single inert copy of the outgoing rack and all its cable layers.
+  function ghost(room, rack) {
     const R = room.getBoundingClientRect(), K = rack.getBoundingClientRect();
-    const g = document.createElement('div');
+    const g = rack.parentElement.cloneNode(true);
     g.className = 'hop-ghost';
     g.setAttribute('aria-hidden', 'true');
     g.setAttribute('x-ignore', '');
     g.inert = true;
-    const copy = rack.cloneNode(true);
-    Object.assign(copy.style, { position: 'absolute', margin: '0', left: K.left - R.left + 'px', top: K.top - R.top + 'px', width: K.width + 'px' });
-    g.append(copy, ...svgs.filter(Boolean).map((s) => s.cloneNode(true)));
+    g.style.height = R.height + 'px';
+    Object.assign(g.querySelector('.rack').style, {
+      position: 'absolute', margin: '0', left: K.left - R.left + 'px', top: K.top - R.top + 'px', width: K.width + 'px',
+    });
     g.querySelectorAll('[id], [x-data], [hx-trigger]').forEach((el) => {
       el.removeAttribute('id');
       el.removeAttribute('x-data');
@@ -267,7 +261,6 @@
     me.landed = true;
     me.ghost?.remove();
     root.classList.remove('hop', 'hop-vt');
-    root.classList.add('hop-land');
     document.dispatchEvent(new CustomEvent('rack:landed', { detail: { dir: me.dir } }));
     me.timers.push(setTimeout(() => { if (run === me) clean(); }, 1100));
   }
@@ -286,12 +279,12 @@
     me.vt?.skipTransition();
     me.ghost?.remove();
     clean();
-    if (!me.landed) document.dispatchEvent(new CustomEvent('rack:landed', { detail: { dir: me.dir, quiet: true } }));
+    if (!me.landed && me.moved) document.dispatchEvent(new CustomEvent('rack:landed', { detail: { dir: me.dir, quiet: true } }));
   }
 
   // Back and forward in the history: the same camera, the other way. Not a rack's address: load it.
   addEventListener('popstate', () => {
-    if (location.pathname + location.search === here) return; // only the anchor changed
+    if (location.pathname + location.search === here && !root.classList.contains('hop-wait') && (!run || run.moved)) return;
     if (indexOf(location.pathname) < 0) { location.reload(); return; }
     go(new URL(location.href), { push: false });
   });

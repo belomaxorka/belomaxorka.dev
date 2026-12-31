@@ -14,3 +14,11 @@
 .vu i.on { background: var(--led-ok); box-shadow: 0 0 4px var(--led-ok); }
 .vu i.on.w { background: var(--led-warn); box-shadow: 0 0 4px var(--led-warn); }
 .vu i.on.e { background: var(--led-err); box-shadow: 0 0 4px var(--led-err); }
+@media (min-width: 1032px) {
+  .media .tray { width: 124px; height: 124px; }
+  .media .lcd { font-size: 28px; padding: 12px 14px; }
+  .media .lcd .row2 { font-size: 21px; }
+  .vu { gap: 5px; }
+  .vu i { height: 14px; }
+  .vu .silk { font-size: 12px; }
+}

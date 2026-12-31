@@ -50,7 +50,6 @@
   const ropes = new Map(); // unit key → its cable (rope, rack.js), with its SVG (view) once drawn
   let probing = null;      // the cable under the mouse (the cable tester)
   let room = null, svg = null, hand = null;
-  let kick = 0; // the rack has arrived: which way the next layout swings the cables (1, -1)
   // Whether the units' cords are drawn at this width (power.css hides the inlets on a narrow screen): without them
   // every plug counts as in, as the network cards do (net.js). The pulled ones stay saved for a wider screen.
   let cords = true;
@@ -172,7 +171,7 @@
     useRack();
     svg = document.getElementById('power');
     if (!svg) {
-      svg = el('svg', { id: 'power', class: 'cables power', 'aria-hidden': 'true' }, room);
+      svg = el('svg', { id: 'power', class: 'cables power', 'aria-hidden': 'true' }, room.querySelector('.rack-scene'));
       hand = Rack.hand(svg, () => room, {
         take: (k) => { const r = ropes.get(k); return r && { plugged: r.plugged }; },
         pull: (k) => { const r = ropes.get(k); if (r?.plugged) unplug(r); },
@@ -190,11 +189,12 @@
       s.setAttribute('aria-hidden', 'true');
       u.appendChild(s);
     };
-    units().forEach((u) => {
+    const supplied = units();
+    supplied.forEach((u) => {
       inlet(u);
       u.classList.add('has-psu'); // after htmx too: on settle it restores the unit's class from the response
     });
-    const first = units()[0]?.querySelector(':scope > .psu');
+    const first = supplied[0]?.querySelector(':scope > .psu');
     cords = !first || !!first.offsetParent;
     // The UPS has one too, low on its left (the wall socket's side): its own cord is plugged in there (mainsAnchors).
     if (upsUnit()) inlet(upsUnit());
@@ -475,7 +475,7 @@
     lever.classList.toggle('down', !all.breaker);
   }
   // Its place: on the wall left of the UPS's socket; when the wall is out of sight (narrow), on the floor right of the socket.
-  function placeBreaker(at = mainsAnchors(upsUnit())) {
+  function placeBreaker(at) {
     if (!lever) return;
     const { wall, s } = at;
     lever.classList.toggle('floor', !wall);
@@ -484,11 +484,8 @@
   }
 
   // ---------- geometry ----------
-  function anchors(u) {
-    const R = room.getBoundingClientRect();
-    const rack = document.getElementById('rack').getBoundingClientRect();
+  function anchors(u, R, rack, railW) {
     const sock = u.querySelector(':scope > .psu').getBoundingClientRect();
-    const railW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-w')) || 34;
     const s = { x: sock.left - R.left + sock.width / 2, y: sock.top - R.top + sock.height / 2 };
     // Keep the PDU outlets on the inner part of the rail, clear of the numbers and mounting screws.
     const ear = parseFloat(getComputedStyle(u).getPropertyValue('--ear')) || 20;
@@ -509,11 +506,8 @@
   }
 
   // The UPS's cord: from the UPS's inlet (outlet) to the wall socket left of the rack or, without room, the floor.
-  function mainsAnchors(ups) {
-    const R = room.getBoundingClientRect();
-    const rk = document.getElementById('rack').getBoundingClientRect();
-    const u = (ups || document.getElementById('rack')).getBoundingClientRect();
-    const railW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-w')) || 34;
+  function mainsAnchors(ups, R, rk, railW) {
+    const u = ups ? ups.getBoundingClientRect() : rk;
     const x0 = rk.left - R.left, b0 = rk.bottom - R.top;
     const inl = ups?.querySelector(':scope > .psu')?.getBoundingClientRect();
     const wall = x0 > 110;
@@ -540,13 +534,15 @@
   }
 
   function relayout() {
-    if (!ensureDom()) return;
+    if (!svg?.isConnected) return;
     // Every measurement first, then the writes: a write between two of them would make the browser recompute the
     // room's style (its :has() rules) for the next one, and while a drawer slides this runs every frame.
-    const R = room.getBoundingClientRect();
+    const R = svg.getBoundingClientRect();
     const ups = upsUnit();
-    const mainsAt = mainsAnchors(ups);
-    const placed = cords ? units().map((u) => [u, anchors(u)]) : [];
+    const rack = document.getElementById('rack').getBoundingClientRect();
+    const railW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-w')) || 34;
+    const mainsAt = mainsAnchors(ups, R, rack, railW);
+    const placed = cords ? units().map((u) => [u, anchors(u, R, rack, railW)]) : [];
     svg.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`);
     const seen = new Set();
     if (ups) {
@@ -564,8 +560,6 @@
     for (const [k, r] of ropes) if (!seen.has(k)) { r.view?.g.remove(); ropes.delete(k); }
     // The room's floor and walls: a pulled plug lands on the raised floor instead of flying off the page.
     for (const r of ropes.values()) { r.floor = R.height - 34; r.right = R.width - 8; }
-    if (kick) swing(kick);
-    kick = 0;
     draw();
     wake();
   }
@@ -579,8 +573,8 @@
       r.pts.forEach((p, i) => {
         if (i === 0 || i === n) return;
         const s = Math.sin(Math.PI * i / n);
-        p.px = p.x + dir * 6 * s;
-        p.py = p.y + 1.5 * s;
+        p.px = p.x + dir * 1.5 * s;
+        p.py = p.y + .4 * s;
       });
     }
   }
@@ -708,6 +702,7 @@
 
   // app.js lays the rack out; the cables right after it and in the same frame (draw in relayout), or they catch up
   // with the units a frame or two later and jerk.
+  document.addEventListener('rack:mount', ensureDom);
   document.addEventListener('rack:laidout', relayout);
 
   // htmx swapped a unit or brought a drawer: it takes the power state at once, in the same task, so it does not flash;
@@ -716,12 +711,10 @@
   document.addEventListener('htmx:afterSwap', again);
   document.addEventListener('htmx:afterSettle', again);
 
-  // The rack was swapped without a reload (assets/js/aisle.js): the new one has its own power (useRack), UPS and hall
-  // light; put the units and the button into the power state at once, before the rack is shown.
-  document.addEventListener('rack:swap', () => {
-    if (!ensureDom()) return;
-    if (!fed(state) || state.charge !== null) runBattery();
+  // A small residual swing keeps both ends seated and needs no new layout.
+  document.addEventListener('rack:landed', (e) => {
+    if (e.detail?.quiet || !e.detail?.dir || !motion()) return;
+    swing(e.detail.dir);
+    wake();
   });
-  // It has arrived: the next layout swings the cables (app.js lays the rack out on the same event).
-  document.addEventListener('rack:landed', (e) => { kick = e.detail && !e.detail.quiet ? e.detail.dir || 0 : 0; });
 })();

@@ -1,6 +1,6 @@
 /* The server room around the rack, decoration only. The light is .room[data-light]: day, evening, night
    (by the site's time zone), battery. */
-.room > .rack { z-index: 1; }
+.rack-scene > .rack { z-index: 1; }
 .hall {
   --hall-bg: color-mix(in srgb, #d3cec3 var(--L), #0e1012);
   --hall-wall: color-mix(in srgb, #e8e4db var(--L), #15181b);
@@ -8,7 +8,6 @@
   --tile-line: color-mix(in srgb, #b9b2a3 var(--L), #0a0b0d);
   --hole-c: color-mix(in srgb, #b4ad9e var(--L), #07080a);
   --tray: color-mix(in srgb, #a8a191 var(--L), #3a3e45);
-  --duct: color-mix(in srgb, #d9b73f var(--L), #d8b23a);
   --lamp: color-mix(in srgb, #fffaf0 var(--L), #eaf2ff);
   --lamp-on: 1;
   --cold: #3d7bd9;
@@ -29,17 +28,16 @@
 .hall > * { position: absolute; }
 
 /* While the page is still coming in, the floor would ride down under the growing rack: it shows with the rack's foot. */
-.room:not(:has(> .rack > .foot)) .floor { visibility: hidden; }
+.room:not(:has(> .rack-scene > .rack > .foot)) .floor { visibility: hidden; }
 
-/* The ceiling: its plane (below) has the cable trays and the yellow fibre duct, the lights hang under it. */
-.hall .ceiling { inset: 0 0 auto; height: 110px; }
+/* The lamps hang under the ceiling. */
 .hall .lamp {
   top: 62px; width: 180px; height: 6px; border-radius: 3px; background: var(--lamp);
   opacity: calc(.9 * var(--lamp-on)); box-shadow: 0 0 24px 6px color-mix(in srgb, var(--lamp) 50%, transparent);
 }
 .hall .lamp.a { left: 6%; } .hall .lamp.b { left: calc(50% - 90px); } .hall .lamp.c { right: 6%; }
 /* The camera along the row (--cam: the rack's number): each rack sees its own stretch of the hall (aisle.css). */
-.hall { --cam-x: calc((var(--cam, 1) - 1) * -6vw); }
+.room { --cam-x: calc((var(--cam, 1) - 1) * -6vw); }
 .hall .lamp { translate: var(--cam-x) 0; }
 .hall .ceiling::after { /* the lamps' light on the walls */
   content: ""; position: absolute; inset: 60px 0 -500px;
@@ -183,13 +181,21 @@
 .hall .floor::before {
   inset: -60% -60% 0; transform: rotateX(64deg) translateX(var(--cam-x)); transform-origin: 50% 100%;
 }
-/* The ceiling in perspective. The .mark lines are invisible points on the yellow duct's axis: app.js leads
-   the rack's fibre into the duct by them. */
-.hall .ceiling { perspective: 420px; height: 150px; overflow: hidden; }
-.hall .ceiling .plane {
+/* Keep the fibre duct in the rack snapshot so its inlet has a physical anchor even in
+   mid-flight. It shares the ceiling perspective, while the other trays move in parallax. */
+.hall .ceiling, .duct {
+  position: absolute; inset: 0 0 auto; height: 150px; perspective: 420px; overflow: hidden; pointer-events: none;
+}
+.hall .ceiling .plane, .duct .plane {
   position: absolute; inset: 0 -60% -260%; transform: rotateX(-66deg) translateX(var(--cam-x)); transform-origin: 50% 0;
+}
+.duct .plane {
+  --duct: color-mix(in srgb, #d9b73f var(--L), #d8b23a);
+  background: linear-gradient(90deg, transparent calc(41% - 6px), var(--duct) 0 calc(41% + 6px), transparent 0);
+  opacity: .9;
+}
+.hall .ceiling .plane {
   background:
-    linear-gradient(90deg, transparent calc(41% - 6px), var(--duct) 0 calc(41% + 6px), transparent 0),
     linear-gradient(90deg, transparent calc(30% - 22px), var(--tray) 0 calc(30% - 18px), transparent 0 calc(30% + 18px), var(--tray) 0 calc(30% + 22px), transparent 0),
     linear-gradient(90deg, transparent calc(70% - 22px), var(--tray) 0 calc(70% - 18px), transparent 0 calc(70% + 18px), var(--tray) 0 calc(70% + 22px), transparent 0),
     linear-gradient(90deg, var(--tile-line) 0 2px, transparent 2px) 0 0 / 80px 80px,
@@ -199,4 +205,6 @@
           mask: linear-gradient(#000 40%, transparent);
   opacity: .9;
 }
-.hall .ceiling .mark { position: absolute; left: 41%; top: calc(var(--k) * 3%); width: 1px; height: 1px; }
+/* Two points on the duct give the socket's angle and centre (about 40px from the top). */
+.duct .mark { position: absolute; left: 41%; top: 15%; width: 1px; height: 1px; }
+.duct .mark + .mark { top: 18%; }

@@ -7,3 +7,8 @@
 /* Sound (assets/js/sound.js): only an icon, a speaker or a crossed-out one; the caption in title and aria-label. */
 .mgmt .snd { padding: 0 10px; min-height: 30px; font-size: 14px; }
 .mgmt .snd[aria-pressed="true"] .i-off, .mgmt .snd[aria-pressed="false"] .i-on { display: none; }
+@media (min-width: 1032px) {
+  .mgmt .ports { gap: 10px; }
+  .mgmt .key { min-height: 40px; padding-inline: 16px; font-size: 14px; }
+  .mgmt .snd { font-size: 18px; padding-inline: 13px; }
+}

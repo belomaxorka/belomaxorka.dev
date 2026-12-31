@@ -48,7 +48,7 @@
 /* ---------- the move between pages: without JS and on a plain load ---------- */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  .rack { view-transition-name: rack; }
+  .rack-scene { view-transition-name: rack; }
   .aisle { view-transition-name: aisle; }
   ::view-transition-old(rack) { animation: rack-out .5s cubic-bezier(.5, 0, .3, 1) both; }
   ::view-transition-new(rack) { animation: rack-in .5s cubic-bezier(.5, 0, .3, 1) both; }
@@ -62,52 +62,36 @@
 @keyframes rack-in-back { from { transform: translateX(-70vw) scale(.94); opacity: 0; } }
 
 /* ---------- the move without a reload (aisle.js) ----------
-   The world moves by --hop-d (one rack and its aisle, 1028px; negative going back), the old rack fading into a
-   neighbour, the hall moving less (parallax). Classes on <html>: hop (moving), hop-vt (with View Transitions,
-   otherwise .hop-ghost is a copy of the old rack), hop-fwd / hop-back, hop-signs, hop-land. aisle.js sets the
-   --hop-* variables and --cam0. */
+   All the patch, power, network and packet SVGs move with their rack. Both surfaces
+   translate by the same distance. The hall behind them has its own parallax. */
 :root {
-  --hop-t: .72s;
-  --hop-ease: cubic-bezier(.3, .75, .25, 1);
-}
-@supports (transition-timing-function: linear(0, 1)) {
-  :root { --hop-ease: linear(0, .024, .086, .17, .267, .368, .466, .559, .644, .719, .784, .839, .885, .922, .951, .973, .99, 1.002, 1.01, 1.015, 1.018, 1.018, 1.018, 1.016, 1.014, 1.012, 1.01, 1.007, 1.005, 1.003, 1.002, 1.001, 1); }
+  --hop-t: .48s;
+  --hop-ease: cubic-bezier(.36, 0, .22, 1);
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* View Transitions: the old rack and its cables are snapshots, the rest of the page is live and new at once. */
-  html.hop::view-transition { pointer-events: none; } /* a click in the middle of the move reaches the page */
+  html.hop::view-transition { pointer-events: none; }
   html.hop::view-transition-old(root), html.hop::view-transition-old(aisle) { animation: none; opacity: 0; }
-  html.hop::view-transition-new(root), html.hop::view-transition-new(aisle) { animation: none; }
-  html.hop::view-transition-group(rack), html.hop::view-transition-group(hop-cables),
-  html.hop::view-transition-group(hop-power), html.hop::view-transition-group(hop-net) { animation: none; }
+  html.hop::view-transition-new(root), html.hop::view-transition-new(aisle),
+  html.hop::view-transition-group(rack) { animation: none; }
+  html.hop::view-transition-old(rack), html.hop::view-transition-new(rack) {
+    mix-blend-mode: normal; height: auto; top: 0; bottom: auto;
+  }
   html.hop::view-transition-old(rack) {
-    transform-origin: 50% var(--hop-oy);
     animation: hop-out var(--hop-t) var(--hop-ease) both, hop-dim-out var(--hop-t) linear both;
   }
   html.hop::view-transition-new(rack) {
-    transform-origin: 50% var(--hop-oy);
     animation: hop-in var(--hop-t) var(--hop-ease) both, hop-dim-in var(--hop-t) linear both;
   }
-  html.hop::view-transition-old(hop-cables), html.hop::view-transition-old(hop-power), html.hop::view-transition-old(hop-net) {
-    transform-origin: var(--hop-ox) var(--hop-ry);
-    animation: hop-out var(--hop-t) var(--hop-ease) both, hop-dim-out var(--hop-t) linear both;
-  }
-
-  /* Without View Transitions: a copy of the old rack with its cables leaves, the new rack itself arrives. */
   html.hop:not(.hop-vt) .room { overflow: clip; }
-  html.hop:not(.hop-vt) .room > .rack {
-    transform-origin: 50% var(--hop-oy);
+  /* Separate selectors so browsers without the pseudo-elements keep these rules. */
+  html.hop:not(.hop-vt) .rack-scene {
     animation: hop-in var(--hop-t) var(--hop-ease) both, hop-dim-in var(--hop-t) linear both;
   }
   .hop-ghost {
-    position: absolute; inset: 0; z-index: 3; pointer-events: none;
-    transform-origin: var(--hop-ox) var(--hop-ry);
+    position: absolute; inset: 0 0 auto; z-index: 3; pointer-events: none;
     animation: hop-out var(--hop-t) var(--hop-ease) both, hop-dim-out var(--hop-t) linear both;
   }
-
-  /* The new rack's cables show once it stands in place (app.js and power.js, the rack:landed event). */
-  html.hop #cables, html.hop #power, html.hop #net { opacity: 0; }
-  html.hop-land :is(#power, #net) { animation: hop-fade .45s ease-out both; }
+  .hop-ghost > .rack { z-index: 1; }
 
   /* The hall: the neighbours move with the racks; the ceiling, the lamps and the floor from the last rack to this one. */
   html.hop .hall .nb { visibility: visible; animation: hop-nb var(--hop-t) var(--hop-ease) both; }
@@ -131,23 +115,13 @@
   .aisle .signs a.pending { animation: sign-wait .5s steps(2, jump-none) infinite; }
   .aisle a.step.pending i { animation: step-nudge .45s ease-in-out infinite alternate; }
   .aisle a.step.prev.pending i { animation-name: step-nudge-back; }
-
-  /* Arrived: the router brings the links up. */
-  html.hop-land :is(.tor :is(.tp, .sfp-port).link, .rtr, .nic) .led { animation: link-up .5s steps(5, jump-none) both; }
 }
 html.hop-wait, html.hop-wait a { cursor: progress; }
 
-@keyframes hop-out { to { transform: translateX(calc(var(--hop-d) * -1)) scale(.97); } }
-@keyframes hop-in { from { transform: translateX(var(--hop-d)) scale(.97); } }
-@keyframes hop-dim-out {
-  35% { opacity: 1; filter: none; }
-  to { opacity: 0; filter: brightness(var(--hop-dim, 1)) blur(var(--hop-blur, 0px)); }
-}
-@keyframes hop-dim-in {
-  from { opacity: 0; filter: brightness(var(--hop-dim, 1)) blur(var(--hop-blur, 0px)); }
-  55% { opacity: 1; filter: none; }
-}
-@keyframes hop-fade { from { opacity: 0; } }
+@keyframes hop-out { to { transform: translateX(calc(var(--hop-d) * -1)); } }
+@keyframes hop-in { from { transform: translateX(var(--hop-d)); } }
+@keyframes hop-dim-out { 48% { opacity: 1; } to { opacity: 0; } }
+@keyframes hop-dim-in { from { opacity: 0; } 30% { opacity: 1; } }
 @keyframes hop-nb { from { transform: translateX(var(--hop-d)); } }
 @keyframes hop-nb-out { 30% { opacity: 1; } to { opacity: 0; } }
 @keyframes hop-nb-in { from { opacity: 0; } 70% { opacity: 0; } }
@@ -175,4 +149,3 @@ html.hop-wait, html.hop-wait a { cursor: progress; }
 @keyframes step-in { from { opacity: 0; transform: translateX(calc(var(--hop-s, 1) * 18px)); } }
 @keyframes step-nudge { to { transform: translateX(4px); } }
 @keyframes step-nudge-back { to { transform: translateX(-4px); } }
-@keyframes link-up { 0% { opacity: .2; } 40% { opacity: 1; } 60% { opacity: .3; } 100% { opacity: 1; } }

@@ -52,6 +52,24 @@
 .ct.others .face { display: flex; justify-content: center; text-align: center; }
 .ct.others .hand { font: 600 18px/1.1 var(--f-hand); color: var(--dim); }
 
+/* The host has a 2U face. Each guest below it still fits in a half-height module. */
+@media (min-width: 1032px) {
+  .pve .face { grid-template-columns: minmax(232px, 1fr) minmax(0, 1.25fr) auto; column-gap: 20px; }
+  .pve .name { font-size: 34px; overflow-wrap: anywhere; }
+  .pve .ident, .pve .meters { gap: 12px; }
+  .pve .meters { grid-template-columns: auto minmax(60px, 1fr) auto; column-gap: 8px; }
+  .pve .meter { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .pve .lcd.two { font-size: 25px; padding: 14px; }
+  .pve .meter i { height: 15px; }
+  .pve .meter b { font-size: 21px; }
+  .pve .silk, .ct .silk { font-size: 11px; letter-spacing: .1em; }
+  .ct .meter i { height: 12px; }
+  .ct .meter b { font-size: 18px; }
+  .ct .name { font-size: 16px; }
+  .ct .tape { font-size: 12px; }
+  .ct.others .hand { font-size: 21px; }
+}
+
 /* Up to 960px the host's meters and a guest's two meters do not fit beside the rest (they ran into the names and
    the LCD): one under the other. */
 @media (max-width: 960px) {

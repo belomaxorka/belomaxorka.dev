@@ -19,6 +19,14 @@
 .log li:is(.warn, .err) .src { justify-self: start; padding-inline: 4px; border-radius: 2px; color: #15161a; text-shadow: none; }
 .log li.warn .src { background: var(--led-warn); }
 .log li.err .src { background: var(--led-err); }
+/* Six complete entries in the 3U display, including the five gaps between them. */
+@media (min-width: 1032px) {
+  .log .face { justify-content: center; gap: 12px; }
+  .log .silk { font-size: 12px; }
+  .log .lcd { font-size: 23px; padding: 10px 8px 10px 14px; }
+  .log ol { height: calc(6lh + 10px); }
+  .log li { grid-template-columns: 11ch 5ch minmax(0, 1fr); }
+}
 @media (max-width: 560px) {
   .log li { grid-template-columns: 10ch minmax(0, 1fr); }
   .log li .src { display: none; }

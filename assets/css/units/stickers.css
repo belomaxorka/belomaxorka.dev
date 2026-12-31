@@ -55,3 +55,14 @@ a.b88:hover, a.b88:focus-visible { transform: translateY(-2px); }
 .mine details summary { cursor: pointer; font-size: 8.5px; min-height: 24px; line-height: 24px; min-width: 60px; }
 .mine details[open] .code { position: absolute; left: 0; right: 0; bottom: 0; }
 .mine .code { width: 100%; font: 400 11px/1.3 ui-monospace, Consolas, monospace; background: var(--panel-hi); color: var(--ink); border: 1px solid var(--edge); border-radius: 3px; padding: 4px 6px; margin-top: 4px; }
+
+/* Preserve the pixel art at its native 88×31, with larger controls beside it. */
+@media (min-width: 1032px) {
+  .stick .tape { font-size: 13px; }
+  .mine .face { justify-content: center; }
+  .mine-head .silk { font-size: 11px; }
+  .mine .items { column-gap: 22px; }
+  .mine .item .key { font-size: 10px; min-height: 26px; }
+  .mine details summary { font-size: 10px; }
+  .strip .more > summary { font-size: 12px; min-height: 32px; }
+}

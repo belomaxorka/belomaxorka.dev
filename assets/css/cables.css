@@ -10,20 +10,7 @@
 .cables.net .hit { fill: transparent; pointer-events: auto; cursor: grab; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
 .cables.net .hit:active { cursor: grabbing; }
 
-/* The rack has arrived (aisle.js -> app.js, .draw): the cords are drawn one by one; --i is the wire's number,
-   --k its plug (0 at the start, 1 at the end). */
-@media (prefers-reduced-motion: no-preference) {
-  .cables.draw > g path[pathLength] {
-    stroke-dasharray: 100 100;
-    animation: cable-draw .55s cubic-bezier(.45, 0, .2, 1) calc(var(--i, 0) * 70ms) both;
-  }
-  .cables.draw > rect, .cables.draw > text, .cables.draw > .inlet {
-    transform-box: fill-box; transform-origin: center;
-    animation: cable-plug .3s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i, 0) * 70ms + var(--k, 0) * 480ms) both;
-  }
-}
 @keyframes cable-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-@keyframes cable-plug { from { opacity: 0; transform: scale(.3); } }
 .cables .lbl.small { font-size: 16px; }
 
 /* The cable tester (net.js, power.js): a hovered plug's cord glows and its port's and card's lamps blink. */

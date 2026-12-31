@@ -108,3 +108,18 @@
 .status-col.open .keys-btn i { transform: rotate(180deg); }
 .keys-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .asset-tag .bars { height: 12px; background: repeating-linear-gradient(90deg, #15161a 0 1px, transparent 1px 3px, #15161a 3px 5px, transparent 5px 6px, #15161a 6px 7px, transparent 7px 9px); }
+
+/* On the full 4U face, centre the album, nameplate and key labels on the same axis. */
+@media (min-width: 1032px) {
+  .srv .face { align-items: center; }
+  .srv .album, .srv .face > .photo { width: 200px; align-self: center; }
+  .gal-ctl .key { width: 40px; min-height: 34px; font-size: 18px; }
+  .gal-ctl .lcd { font-size: 22px; }
+  .srv .name { font-size: 52px; }
+  .srv .name small { font-size: 12px; letter-spacing: .14em; }
+  .srv .tape { font-size: 12px; }
+  .srv .intro { font-size: 16px; line-height: 1.4; text-wrap: pretty; }
+  .srv .leds { font-size: 11px; }
+  .asset-tag .silk { font-size: 10px; }
+  .asset-tag code { font-size: 12px; }
+}
