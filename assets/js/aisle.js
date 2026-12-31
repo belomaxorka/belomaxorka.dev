@@ -34,17 +34,71 @@
     go(l.url, { via: l.a });
   });
 
-  // With a mouse the page starts loading on the button's press, and is nearly ready by its release. Not with a finger:
-  // a touch is often the start of a scroll, and the load would be wasted.
-  let early = null; // { href, ctl, p, at }
+  // A prepared page is a detached document. Nothing in it starts polling or counts as a
+  // visit. swap() moves its nodes into the page, so each entry can only be used once.
+  const prepared = new Map();
+  const FRESH = 20000; // shorter than the lab's and the UPS's update intervals
+  function take(path) {
+    const item = prepared.get(path);
+    if (!item) return;
+    prepared.delete(path);
+    clearTimeout(item.timer);
+    // Timers can run late after the tab (or device) has slept.
+    if (Date.now() >= item.until) { item.ctl.abort(); return; }
+    return item;
+  }
+
+  function prepare(url, background) {
+    const path = url.pathname;
+    if (url.origin !== location.origin || url.search || path === location.pathname || indexOf(path) < 0) return;
+    if (prepared.has(path) || path === order[aim]) return;
+    const ctl = new AbortController();
+    const ttl = background ? FRESH : 3000;
+    const p = load(url, ctl.signal, background ? 'low' : 'auto');
+    const discard = () => {
+      if (prepared.get(path)?.ctl === ctl) take(path)?.ctl.abort();
+    };
+    const item = { p, ctl, ready: false, until: Date.now() + ttl, timer: setTimeout(discard, ttl) };
+    prepared.set(path, item);
+    p.then(() => { item.ready = true; }, discard);
+  }
+
+  function canWarm() {
+    const c = navigator.connection;
+    return !document.hidden && navigator.onLine !== false && !c?.saveData && !/2g/.test(c?.effectiveType);
+  }
+
+  // One idle pass from home, not a polling loop. Prioritise the home rack's own assets.
+  function warm() {
+    if (here !== '/' || !canWarm()) return;
+    const start = () => {
+      if (here !== '/' || !canWarm() || root.classList.contains('hop-wait')) return;
+      for (const path of order.slice(1, 3)) prepare(new URL(path, location.href), true);
+    };
+    if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 350 });
+    else setTimeout(start, 250);
+  }
+  document.addEventListener('DOMContentLoaded', warm, { once: true });
+  document.addEventListener('rack:landed', warm);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) warm();
+    else for (const path of prepared.keys()) take(path)?.ctl.abort();
+  });
+
+  // If the visitor stayed longer than FRESH, hovering or tabbing to a sign gives
+  // that rack a head start again. A touch that starts a scroll never does.
+  function anticipate(e) {
+    if (e.type === 'pointerover' && e.pointerType !== 'mouse') return;
+    const a = e.target.closest?.('#aisle a[href]');
+    if (!a || a.contains(e.relatedTarget) || !canWarm() || here !== '/') return;
+    prepare(new URL(a.href), true);
+  }
+  document.addEventListener('pointerover', anticipate);
+  document.addEventListener('focusin', anticipate);
   document.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse') return;
     const l = linkOf(e);
-    if (!l || l.url.pathname + l.url.search === here) return;
-    early?.ctl.abort();
-    const ctl = new AbortController();
-    early = { href: l.url.href, ctl, p: load(l.url, ctl.signal), at: performance.now() };
-    early.p.catch(() => {});
+    if (l) prepare(l.url, false);
   });
 
   // ---------- the swap ----------
@@ -64,13 +118,18 @@
     }
     const to = indexOf(url.pathname);
     aim = to;
-    wait(to, via);
+    const item = url.search ? null : take(url.pathname);
+    if (!item?.ready || scrollY > 0) wait(to, via);
+    ctl = item?.ctl || new AbortController();
+    const { signal } = ctl;
     let page;
     try {
-      let p;
-      if (early && early.href === url.href && performance.now() - early.at < 3000) ({ p, ctl } = early);
-      else { ctl = new AbortController(); p = load(url, ctl.signal); }
-      early = null;
+      // Reuse even a request still on the wire. Retry a failed speculative load once
+      // at normal priority, unless a newer navigation already cancelled this one.
+      const p = item ? item.p.catch((err) => {
+        if (signal.aborted) throw err;
+        return load(url, signal);
+      }) : load(url, signal);
       [page] = await Promise.all([p, toTop()]);
     } catch (err) {
       if (id !== job) return;
@@ -80,6 +139,7 @@
       return;
     }
     if (id !== job) return;
+    ctl = null;
     wait(-1);
     const dest = page.url.pathname + page.url.search;
     // A skipped View Transition still invokes its update callback. Commit the URL only
@@ -92,9 +152,9 @@
   }
 
   // Preload visible images without blocking navigation on a slow cover or avatar.
-  async function load(url, signal) {
+  async function load(url, signal, priority = 'auto') {
     // X-Rack-Swap: not a visit yet (it may never be shown); swap() reports the rack it shows.
-    const res = await fetch(url.href, { signal, headers: { Accept: 'text/html', 'X-Rack-Swap': '1' } });
+    const res = await fetch(url.href, { signal, priority, headers: { Accept: 'text/html', 'X-Rack-Swap': '1' } });
     const final = new URL(res.url || url.href);
     if (!res.ok || final.origin !== location.origin) throw new Error('HTTP ' + res.status);
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
@@ -108,6 +168,7 @@
 
   // While it loads: the sign we are going to blinks, the arrow nudges (aisle.css, .pending).
   function wait(to, via) {
+    if (to < 0 && !root.classList.contains('hop-wait')) return;
     document.querySelectorAll('#aisle .pending').forEach((el) => el.classList.remove('pending'));
     const room = $('#room');
     root.classList.toggle('hop-wait', to >= 0);
