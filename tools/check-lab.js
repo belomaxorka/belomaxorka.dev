@@ -12,6 +12,12 @@
   check(!body.querySelector('.ct.others'), 'Extra guest row');
   const ru = 2 * parseFloat(getComputedStyle(body).getPropertyValue('--U'));
   const units = body.offsetHeight / ru;
+  const array = body.querySelector('#unit-storage');
+  check(array && array.offsetHeight === 2 * ru && array.offsetTop % ru === 0, 'Disk shelf alignment');
+  check(array.querySelectorAll('.psu').length === 1, 'Disk shelf wiring');
+  for (const tray of array.querySelectorAll('.array-bay, .array-id, .array-state, .lcd')) {
+    check(tray.scrollWidth <= tray.clientWidth + 1, 'Disk shelf overflow');
+  }
   for (const rail of all('#rack-body .rail')) {
     const ticks = [...rail.querySelectorAll('.n')];
     check(ticks.length === units && ticks.every((n, i) => +n.textContent === i + 1), 'Rail numbering');
@@ -45,12 +51,14 @@
   const ups = body.querySelector('.ups .pwr');
   ups.click();
   check(guests().every(g => !Rack.on(g) && key(g).disabled), 'Guest still active without its host');
+  check(!Rack.on(array), 'Disk shelf still powered');
   // Replace the module with server-like markup while it has no supply.
   htmx.swap(first(), markup, { swapStyle: 'outerHTML', settleDelay: 20 });
   await new Promise(resolve => setTimeout(resolve, 100));
   check(!Rack.on(first()) && key(first()).disabled, 'Swap restored power');
   ups.click();
   await new Promise(resolve => setTimeout(resolve, Rack.motion() ? 2000 : 100));
+  check(Rack.on(body.querySelector('#unit-storage')), 'Disk shelf failed to power up');
   verify(true);
   key(first()).click();
   verify(false);

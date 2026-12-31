@@ -13,7 +13,7 @@
 
 - id: lab
   path: /lab
-  units: [patch, brush, tor, brush, mgmt, pve, guests, monitor, ups]
+  units: [patch, brush, tor, brush, mgmt, pve, guests, storage, monitor, ups]
 
 - id: projects
   path: /projects

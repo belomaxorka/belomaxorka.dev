@@ -112,6 +112,13 @@
   document.addEventListener('htmx:beforeRequest', (e) => {
     const t = e.target;
     if (!(t instanceof Element)) return;
+    // A live drawer only polls while its unit is reachable and the tab visible.
+    const drawer = t.closest('#rack-body > .drawer.open');
+    if (drawer && t.hasAttribute('hx-trigger')) {
+      const owner = drawer.previousElementSibling;
+      if (document.hidden || !owner || !Rack.live(owner)) e.preventDefault();
+      return;
+    }
     const handle = t.closest('.pull[data-unit]'), u = handle ? handle.parentElement : t;
     if (u.parentElement?.id !== 'rack-body') return;
     // A tab in the background polls nothing: nobody sees the units there. Shown again, each unit that skipped a

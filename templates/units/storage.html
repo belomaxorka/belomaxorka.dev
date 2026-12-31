@@ -1,0 +1,87 @@
+{{/* Five virtual trays. The green lamp follows SMART, the amber one follows measured transfers. */}}
+{{define "slot-storage"}}{{template "unit-storage" .Storage}}{{end}}
+
+{{define "unit-storage"}}
+<section class="u array" style="--h:4" id="unit-storage" aria-label="{{t "storage.label"}}" data-key="storage" data-power data-net="lan" data-feed="proxmox"
+  hx-get="/fragments/storage" hx-trigger="every 30s, fresh" hx-swap="outerHTML">
+  <a class="pull" href="?open=storage" data-unit="storage" x-data="pull" @click.prevent="toggle" title="{{t "drawer.pull"}}" aria-label="{{t "drawer.pull"}}: {{t "storage.label"}}"><i></i></a>
+  <div class="face">
+    <div class="array-bays">
+      {{range .Drives}}
+      <div class="array-bay" role="group" aria-label="{{t "storage.bay" .Number}} · SMART {{t (print "storage." .Health)}} · {{.Temp}}">
+        <div class="array-id"><b>{{.Number}}</b><span class="silk">{{if .NVMe}}NVMe{{else}}SATA{{end}}</span></div>
+        <div class="array-grip" aria-hidden="true"></div>
+        <div class="array-state">
+          <span data-live="lamps">
+            <span title="SMART · {{t (print "storage." .Health)}}">{{template "storage-led" .Health}}</span>
+            <i class="led {{if .Active}}warn{{else}}off{{end}}" title="{{t "storage.io"}}"></i>
+          </span>
+          <b data-live="text">{{.Temp}}</b>
+        </div>
+      </div>
+      {{else}}<span class="silk">{{t "storage.missing"}}</span>{{end}}
+    </div>
+    <div class="array-panel">
+      <strong class="silk">{{t "storage.name"}}</strong>
+      <div class="lcd">
+        {{if .OK}}
+        <span title="{{t "storage.cpu_temp"}}">CPU <b>{{.CPUC}}</b></span>
+        <span title="{{t "storage.nvme_temp"}}">NVMe <b>{{.NVMeC}}</b></span>
+        <span title="{{t "storage.wait_hint"}}">I/O PSI <b>{{.Wait.Value}}</b></span>
+        {{else}}<span>—</span>{{end}}
+      </div>
+    </div>
+  </div>
+</section>
+{{end}}
+
+{{define "storage-led"}}<i class="led{{if eq . "fail"}} err{{else if eq . "unknown"}} off{{end}}" aria-hidden="true"></i>{{end}}
+
+{{define "storage-plot"}}
+  <svg class="array-trace" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
+    {{with .Path}}<path d="{{.}}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>{{end}}
+  </svg>
+{{end}}
+
+{{define "detail-storage"}}
+<div class="detail array-detail">
+  <div id="storage-history" hx-get="/fragments/unit/storage?rack=lab" hx-select="#storage-history" hx-trigger="every 30s" hx-swap="outerHTML">
+  {{with .Storage}}
+    <div class="array-heading"><strong class="silk">{{t "storage.label"}}</strong>{{if .OK}}<span>{{t "storage.history"}} · {{clock .At}}</span>{{end}}</div>
+    {{if .OK}}
+    <div class="array-load">
+      <div><span>CPU <b>{{.CPU.Value}}</b></span>{{template "storage-plot" .CPU}}</div>
+      <div><span>RAM <b>{{.RAM.Value}}</b></span>{{template "storage-plot" .RAM}}</div>
+      <div title="{{t "storage.wait_hint"}}"><span>{{t "storage.wait"}} <b>{{.Wait.Value}}</b></span>{{template "storage-plot" .Wait}}</div>
+    </div>
+    {{range .Drives}}
+    <div class="array-row">
+      <div class="array-info">
+        <strong>{{.Number}} · {{if .NVMe}}NVMe{{else}}SATA{{end}} · {{.Temp}}</strong>
+        <span>{{template "storage-led" .Health}} SMART {{t (print "storage." .Health)}}</span>
+        <span>{{t "storage.busy"}} {{.Busy}}</span>
+      </div>
+      <div class="array-rate">
+        <span>{{t "storage.read"}} <b>{{.Read.Value}}</b></span>
+        {{template "storage-plot" .Read}}
+        <small>{{.ReadMS}} · {{t "storage.peak"}} {{.Read.Peak}}</small>
+      </div>
+      <div class="array-rate write">
+        <span>{{t "storage.write"}} <b>{{.Write.Value}}</b></span>
+        {{template "storage-plot" .Write}}
+        <small>{{.WriteMS}} · {{t "storage.peak"}} {{.Write.Peak}}</small>
+      </div>
+    </div>
+    {{end}}
+    <small>{{t "storage.note"}}</small>
+    {{else}}<p>{{t "storage.missing"}}</p>{{end}}
+    {{with .Events}}
+    <div class="array-events">
+      <strong class="silk">{{t "storage.events"}}</strong>
+      {{range .}}<span>{{t (print "storage." .What)}} <small>{{ago .At}}</small></span>{{end}}
+    </div>
+    {{end}}
+  {{end}}
+  </div>
+</div>
+{{end}}

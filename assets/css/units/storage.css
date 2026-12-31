@@ -1,0 +1,106 @@
+/* A 2U shelf. Each carrier has a slotted release handle above a pair of light pipes. */
+.array .face {
+  display: grid; grid-template-columns: minmax(0, 1fr) 156px; gap: 18px; padding-block: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.array-bays {
+  display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; padding: 5px;
+  height: 134px; background: var(--hole); border-radius: 5px;
+  box-shadow: inset 0 3px 6px #000b, 0 1px var(--rail-hi);
+}
+.array-bays > .silk { place-self: center; color: var(--screw-hi); }
+.array-bay {
+  display: grid; grid-template-rows: auto 1fr auto; min-width: 0; gap: 7px; padding: 9px;
+  border-radius: 3px; background: linear-gradient(var(--rail-hi), var(--rail) 9%, var(--panel) 90%, var(--edge));
+  box-shadow: inset 1px 1px 1px #fff2, inset -1px -2px 2px #0005;
+}
+.array-id, .array-state, .array-state span { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.array-id b { font: 600 15px/1 var(--f-silk); }
+.array-id .silk { text-transform: none; letter-spacing: .08em; }
+.array-grip {
+  position: relative; border-radius: 3px;
+  background: radial-gradient(circle, var(--hole) 1.65px, transparent 2px) 0 0 / 6px 6px, var(--rail);
+  box-shadow: inset 0 3px 4px #0009, 0 1px #fff2;
+}
+.array-grip::before {
+  content: ""; position: absolute; inset: 5px 5px auto; height: 38%; border-radius: 3px;
+  background: linear-gradient(var(--rail-hi),var(--panel-hi) 48%,var(--rail) 52%,var(--panel));
+  box-shadow: inset 0 1px 1px #fff3, 0 2px 1px #0008, 0 6px 5px #0008;
+}
+.array-grip::after {
+  content: ""; position: absolute; inset: 7px 8px auto auto; width: 14%; height: 30%;
+  background: repeating-linear-gradient(var(--screw) 0 2px, var(--edge) 2px 3px); border-radius: 2px;
+}
+.array-state .led { width: 6px; height: 10px; border-radius: 2px; }
+.array-state b { font: 500 15px/1.2 var(--f-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.array.off .array-state b { visibility: hidden; }
+.array-panel { display: grid; gap: 10px; }
+.array-panel strong { font-size: 12px; color: var(--ink); }
+.array-panel .lcd {
+  display: grid; gap: 7px; padding: 13px; font: 500 14px/1.2 var(--f-text); letter-spacing: 0;
+  font-variant-numeric: tabular-nums; text-shadow: none;
+}
+.array-panel .lcd span { display: flex; justify-content: space-between; align-items: center; gap: 3px; white-space: nowrap; }
+.array-panel b { font-weight: 600; font-size: 16px; }
+@media (max-width: 860px) {
+  .array .face { grid-template-columns: minmax(0, 1fr) 132px; gap: 10px; }
+  .array-bay { padding: 7px 5px; }
+  .array-panel .lcd { padding: 9px; }
+}
+@media (max-width: 760px) {
+  .array .face { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block: 9px; }
+  .array-bays { height: 102px; gap: 3px; padding: 3px; }
+  .array-panel { grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
+  .array-panel .lcd { grid-auto-flow: column; gap: 12px; padding: 8px 12px; }
+  .array-panel b { font-size: 14px; }
+}
+@media (max-width: 560px) {
+  .array-panel { grid-template-columns: 1fr; }
+  .array-panel strong { display: none; }
+  .array-panel .lcd { padding: 8px; font-size: 12px; gap: 6px; }
+  .array-panel b { font-size: 13px; }
+  .array-bay { gap: 4px; padding: 5px 2px; }
+  .array-id, .array-state { justify-content: center; }
+  .array-state { flex-direction: column; gap: 3px; }
+  .array-state .led { height: 5px; width: 10px; }
+  .array-state b { font-size: 13px; }
+  .array-grip::after { display: none; }
+}
+@media (max-width: 455px) {
+  .array-id .silk { display: none; }
+  .array-panel .lcd span { flex-direction: column; gap: 1px; }
+  .array-panel .lcd { padding-block: 5px; }
+  .array-bays { height: 95px; }
+}
+
+/* The drawer stays in place while the history inside it refreshes. */
+#storage-history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font: 400 14px/1.3 var(--f-text); font-variant-numeric: tabular-nums; }
+.array-heading, .array-events span, .array-load span, .array-rate span {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 6px;
+}
+.array-heading .silk, .array-events .silk { font-size: 11px; color: var(--ink); }
+.array-detail small { font-size: 12px; color: color-mix(in srgb, var(--dim) 60%, var(--ink)); }
+.array-load, .array-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.array-load > div, .array-row {
+  padding: 8px 12px; background: var(--panel); border-radius: 3px; box-shadow: inset 0 1px var(--panel-hi), 0 2px 2px #0004;
+}
+.array-info, .array-rate, .array-load > div { display: grid; align-content: center; gap: 4px; min-width: 0; }
+.array-trace {
+  display: block; width: 100%; height: 32px; color: var(--ok-ink);
+  background: linear-gradient(transparent 49%,var(--rail-hi) 50%,transparent 53%),
+    repeating-linear-gradient(90deg, var(--rail-hi) 0 1px, transparent 1px 20%),var(--void);
+}
+.array-load :nth-child(2) .array-trace { color: var(--accent); }
+.array-load :nth-child(3) .array-trace, .write .array-trace { color: var(--warn-ink); }
+.array-events { display: grid; gap: 6px; padding: 10px 12px; background: var(--panel); }
+@media (max-width: 720px) {
+  .array-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .array-info { grid-column: 1/-1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; }
+  .array-load > div, .array-row { padding: 8px; }
+  .array-load span, .array-rate span { flex-direction: column; }
+}
+@media (max-width: 460px) {
+  .array-load { grid-template-columns: 1fr; }
+  .array-load > div { grid-template-columns: 96px 1fr; align-items: center; }
+  .array-rate small { min-height: 2.6em; }
+}

@@ -6,7 +6,10 @@
     <button class="utest" type="button" hidden aria-label="{{t "ups.test_aria"}}" title="{{t "ups.test_aria"}}">test</button>
     {{with .UPS}}
     <div class="lcd{{if .OnBattery}} alarm{{end}}" data-charge="{{.Charge}}" data-battery="{{t "ups.battery"}}" data-charging="{{t "ups.charging"}}" data-mains="{{t "ups.back"}}" data-left="{{t "ups.left"}}" data-test="{{t "ups.test"}}" data-test-no="{{t "ups.test_no"}}" data-test-why="{{t "ups.test_why"}}">
-      <span class="batt{{if .LowBattery}} low{{end}}" aria-hidden="true">{{range $i := seq 5}}<i{{if ge $i $.UPS.Bars}} class="e"{{end}}></i>{{end}}</span>
+      <span class="supply">
+        <span class="batt{{if .LowBattery}} low{{end}}" aria-hidden="true">{{range $i := seq 5}}<i{{if ge $i $.UPS.Bars}} class="e"{{end}}></i>{{end}}</span>
+        {{if and .OK (not .OnBattery) (gt .InputV 0)}}<span>{{.InputV}}&nbsp;V</span>{{end}}
+      </span>
       <span>{{if .OK}}{{if .OnBattery}}{{t "ups.battery"}}{{else}}{{t "ups.mains"}}{{end}} · {{.Charge}}%<br><span class="d">{{t "ups.load" .Load}} · {{t "ups.runtime" .RuntimeMin}}</span>{{else}}{{t "ups.online"}}<br><span class="d">{{t "ups.nodata"}}</span>{{end}}</span>
     </div>
     {{end}}

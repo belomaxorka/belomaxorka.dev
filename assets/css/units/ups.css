@@ -1,6 +1,8 @@
 /* The UPS is the site's footer. A sticker on the screen's corner. */
 .ups .face { justify-content: space-between; gap: 10px 16px; padding-block: 12px; }
 .ups .lcd { font-size: 20px; display: flex; gap: 12px; align-items: center; padding-right: 40px; }
+/* The mains reading fits under the battery within the LCD's two lines, even on a phone. */
+.ups .supply { display: grid; justify-items: center; gap: 2px; font-size: 16px; line-height: 1; letter-spacing: normal; }
 .batt { display: inline-grid; grid-template-columns: repeat(5, 7px); gap: 2px; padding: 2px; border: 2px solid var(--lcd); position: relative; }
 .batt::after { content: ""; position: absolute; right: -6px; top: 4px; width: 3px; height: 6px; background: var(--lcd); }
 .batt i { height: 10px; background: var(--lcd); }

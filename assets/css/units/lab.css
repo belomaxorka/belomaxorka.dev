@@ -1,14 +1,14 @@
 /* The /lab rack: the Proxmox host and its guest chassis (templates/units/lab.html).
    The bars are segments like LED bar graphs: --p is the percentage filled. */
-.meter { display: inline-grid; grid-template-columns: auto minmax(60px, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
+.meter { display: inline-grid; grid-template-columns: auto minmax(40px, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
 .meter i {
-  height: 10px; min-width: 60px;
+  height: 10px;
   background: linear-gradient(90deg, var(--led-ok) calc(var(--p) * 1%), var(--led-off) 0);
   -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
           mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
 }
 .meter.hot i { background: linear-gradient(90deg, var(--led-warn) calc(var(--p) * 1%), var(--led-off) 0); }
-.meter b { font: 400 16px/1 var(--f-lcd); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meter b { font: 500 14px/1.15 var(--f-text); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .pve .face { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 12px 24px; align-items: center; padding-block: 14px; }
 .pve .ident { display: grid; gap: 4px; }
@@ -67,10 +67,9 @@
   .pve .meter { grid-column: 1 / -1; grid-template-columns: subgrid; }
   .pve .lcd.two { font-size: var(--lcd-size); padding: 12px; }
   .pve .meter i { height: 15px; }
-  .pve .meter b { font-size: 21px; }
+  .pve .meter b { font-size: 16px; }
   .pve .silk, .ct .silk { font-size: 11px; letter-spacing: .1em; }
   .ct .meter i { height: 12px; }
-  .ct .meter b { font-size: 18px; }
   .ct .name { font-size: var(--text-size); }
   .ct .tape { font-size: 12px; }
 }

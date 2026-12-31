@@ -159,9 +159,14 @@ best viewed with any browser</font></td></tr>
 
 {{/* The UPS is the footer: charge, load, the counter, the sources. */}}
 {{define "lite-ups"}}{{template "lite-silk" (t "ups.label")}}{{with .UPS}}
-{{template "lite-lcd-open"}}{{if .OK}}{{if .OnBattery}}{{t "ups.battery"}}{{else}}{{t "ups.mains"}}{{end}} · {{.Charge}}% · {{t "ups.load" .Load}} · {{t "ups.runtime" .RuntimeMin}}{{else}}{{t "ups.online"}} · {{t "ups.nodata"}}{{end}}{{template "lite-lcd-close"}}{{end}}
+{{template "lite-lcd-open"}}{{if .OK}}{{if .OnBattery}}{{t "ups.battery"}}{{else}}{{t "ups.mains"}}{{if gt .InputV 0}} · {{.InputV}}&nbsp;V{{end}}{{end}} · {{.Charge}}% · {{t "ups.load" .Load}} · {{t "ups.runtime" .RuntimeMin}}{{else}}{{t "ups.online"}} · {{t "ups.nodata"}}{{end}}{{template "lite-lcd-close"}}{{end}}
 <br><font face="Verdana,Arial,Helvetica,sans-serif" size="1" color="#9aa0a8"><b>hosted on <a href="{{.Content.links.infra}}/">belomaxorka infrastructure</a></b>{{if ge .Online 0}} · {{t "ups.days_online" .Online (tn "days" .Online)}}{{end}}{{with .Visits}}{{if .OK}} · {{t "visits" (num .Views) (num .Visitors)}}{{end}}{{end}}<br>
 {{t "ups.updated" (date .Updated)}} · {{t "ups.sources"}} <a href="{{.Content.links.source}}">{{t "ups.site"}}</a>, <a href="{{.Content.links.api}}">site-api</a></font>{{end}}
+
+{{define "lite-storage"}}{{template "lite-silk" (t "storage.label")}}{{with .Storage}}
+{{template "lite-lcd-open"}}{{if .OK}}CPU {{.CPUC}} · NVMe {{.NVMeC}} · {{t "storage.wait"}} {{.Wait.Value}} · {{ago .At}}
+{{range .Drives}}<br>{{t "storage.bay" .Number}} · SMART {{t (print "storage." .Health)}} · {{.Temp}} · {{t "storage.busy"}} {{.Busy}}{{end}}
+{{else}}{{t "storage.missing"}}{{end}}{{template "lite-lcd-close"}}{{end}}{{end}}
 
 {{/* /lab: the Proxmox host and the containers. */}}
 {{define "lite-pve"}}{{template "lite-silk" (print "proxmox ve · " (t "lab.host"))}}{{with .Lab}}
