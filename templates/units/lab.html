@@ -1,19 +1,35 @@
-{{/* The /lab rack: the Proxmox host and the containers named in content/lab.yaml; other guests only as a count. */}}
+{{/* The /lab rack: the Proxmox host and the guests named in content/lab.yaml. */}}
 
-{{/* The host: CPU, memory, uptime, how many guests run. */}}
+{{/* The first backup in the public journal, newest first. Only the outcome and age go on the LCD. */}}
+{{define "lab-backup"}}
+  {{- range .}}
+    {{- if and (eq .Src "pve") (eq .What "backup" "backup_failed")}}
+      <br>{{if eq .What "backup_failed"}}{{t "lab.backup_failed"}}{{else}}{{t "lab.backup"}}{{end}} · {{ago .At}}
+      {{- break}}
+    {{- end}}
+  {{- end}}
+{{end}}
+
+{{/* Disk is the highest reported fill among the running containers shown below. The API also
+     returns zero for an unknown capacity, so an all-zero set gives no reading. */}}
 {{define "unit-pve"}}
-<section class="u pve" style="--h:4" aria-labelledby="pve-h" data-key="pve" data-power data-net="lan" data-feed="proxmox">
+<section class="u pve" style="--h:4" aria-labelledby="pve-h" data-key="pve" data-power data-net="lan" data-feed="proxmox"{{if not .Lab.Node.Online}} data-offline{{end}}>
   <div class="face">
     <div class="ident">
       <span class="silk">proxmox ve · {{t "lab.host"}}</span>
       <h2 class="name" id="pve-h">{{with .Lab.Node.Name}}{{.}}{{else}}pve{{end}}</h2>
     </div>
-    {{with .Lab}}{{if .OK}}
+    {{with .Lab}}{{if and .OK .Node.Online}}
+    {{$disk := 0}}
+    {{range .Guests}}{{if and .Running (eq .Type "lxc") (gt .Disk $disk) (le .Disk 100)}}{{$disk = .Disk}}{{end}}{{end}}
     <div class="meters">
       <span class="meter{{if ge .Node.CPU 80}} hot{{end}}" data-live="bar" style="--p: {{.Node.CPU}}"><span class="silk">cpu · {{.Node.Cores}}</span><i></i><b>{{.Node.CPUText}}%</b></span>
       <span class="meter{{if ge .Node.Mem 85}} hot{{end}}" data-live="bar" style="--p: {{.Node.Mem}}"><span class="silk">ram</span><i></i><b>{{printf "%.1f" .Node.MemGiB}} / {{printf "%.0f" .Node.MaxGiB}} {{t "lab.gib"}}</b></span>
+      {{if $disk}}<span class="meter{{if gt $disk 90}} hot{{end}}" data-live="bar" style="--p: {{$disk}}" title="{{t "lab.disk_title"}}"><span class="silk">{{t "lab.disk"}}</span><i></i><b>{{t "lab.disk_max" $disk}}</b></span>{{end}}
     </div>
-    <div class="lcd two" data-post="{{t "lab.post"}}">{{t "lab.guests_up" .Up .Total}}<br><span class="d">{{t "lab.uptime" (uptime .Node.Uptime)}} · {{ago .Checked}}</span></div>
+    <div class="lcd two" data-post="{{t "lab.post"}}">{{t "lab.guests_up" .Up .Total}}<br><span class="d">{{t "lab.uptime" (uptime .Node.Uptime)}} · {{ago .Checked}}</span>{{template "lab-backup" $.Syslog}}</div>
+    {{else if .OK}}
+    <div class="lcd two">{{t "lab.offline"}}<br><span class="d">{{ago .Checked}}</span></div>
     {{else}}
     <div class="lcd two" data-post="{{t "lab.post"}}">{{t "lab.silent"}}<br><span class="d">{{t "lab.silent2"}}</span></div>
     {{end}}{{end}}
@@ -39,12 +55,9 @@
     <span class="up silk off">{{t "lab.stopped"}}</span>
     {{end}}
   </div>
+  <button class="pwr" type="button" hidden id="power-ct{{.ID}}" aria-label="{{t "lab.power" .Name .ID}}"
+    data-on="{{t "lab.power_on"}}" data-off="{{t "lab.power_off"}}" data-wait="{{t "lab.power_wait"}}">{{template "icon" "power"}}<span>{{t "lab.off"}}</span></button>
 </section>
-{{end}}
-{{if .Others}}
-<div class="u ct others" style="--h:1">
-  <div class="face"><span class="hand">{{t "lab.others" .Others .OthersUp}}</span></div>
-</div>
 {{end}}
 {{end}}{{end}}
 {{end}}

@@ -1,19 +1,23 @@
 /* Monitoring is Gatus: a lamp per check and an LCD with the summary. */
 .mon .face { align-items: flex-start; gap: 12px 20px; padding-block: 12px; }
-.matrix { flex: 1 1 420px; display: grid; grid-template-columns: repeat(var(--cols, 9), minmax(0, 1fr)); gap: 8px 6px; min-width: 0; }
-.cell { display: grid; justify-items: center; gap: 5px; text-align: center; }
-.cell .silk { font-size: 8.5px; letter-spacing: .08em; overflow-wrap: anywhere; }
+/* Each column needs at least its longest word. Two-word captions can still wrap below their lamp. */
+.matrix {
+  flex: 1 1 420px; min-width: 0; display: grid; gap: 8px 6px;
+  grid-template-columns: repeat(min(var(--cols, 9), 8), minmax(min-content, 1fr));
+}
+.cell { display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; }
+.cell .silk { font-size: 8.5px; letter-spacing: .08em; }
 .mon .lcd { flex: 0 1 210px; font-size: 20px; }
 /* Three rows of eight leave room for the longer check names on the 2U face. */
 @media (min-width: 1032px) {
   .mon .face { align-items: center; }
-  .matrix { grid-template-columns: repeat(min(var(--cols, 9), 8), minmax(0, 1fr)); row-gap: 14px; }
-  .cell { align-content: start; gap: 6px; }
+  .matrix { row-gap: 14px; }
+  .cell { gap: 6px; }
   .cell .led { width: 10px; height: 10px; }
   .cell .silk { font-size: 10px; letter-spacing: .04em; }
   .mon .lcd { flex-basis: 224px; padding: 12px; font-size: var(--lcd-size); }
   .mon .msgs li { align-self: center; }
 }
 @media (max-width: 760px) {
-  .matrix { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .matrix { grid-template-columns: repeat(3, minmax(min-content, 1fr)); }
 }

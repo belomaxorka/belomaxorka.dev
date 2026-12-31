@@ -166,12 +166,12 @@ best viewed with any browser</font></td></tr>
 {{/* /lab: the Proxmox host and the containers. */}}
 {{define "lite-pve"}}{{template "lite-silk" (print "proxmox ve · " (t "lab.host"))}}{{with .Lab}}
 <font face="Verdana,Arial,Helvetica,sans-serif" size="4" color="#ffffff"><b>{{with .Node.Name}}{{.}}{{else}}pve{{end}}</b></font><br>
-{{template "lite-lcd-open"}}{{if .OK}}cpu · {{.Node.Cores}}: {{.Node.CPUText}}% · ram: {{printf "%.1f" .Node.MemGiB}} / {{printf "%.0f" .Node.MaxGiB}} {{t "lab.gib"}}<br>
-{{t "lab.guests_up" .Up .Total}} · {{t "lab.uptime" (uptime .Node.Uptime)}}{{else}}{{t "lab.silent"}} · {{t "lab.silent2"}}{{end}}{{template "lite-lcd-close"}}{{end}}{{end}}
+{{template "lite-lcd-open"}}{{if and .OK .Node.Online}}cpu · {{.Node.Cores}}: {{.Node.CPUText}}% · ram: {{printf "%.1f" .Node.MemGiB}} / {{printf "%.0f" .Node.MaxGiB}} {{t "lab.gib"}}<br>
+{{t "lab.guests_up" .Up .Total}} · {{t "lab.uptime" (uptime .Node.Uptime)}}{{template "lab-backup" $.Syslog}}{{else if .OK}}{{t "lab.offline"}} · {{ago .Checked}}{{else}}{{t "lab.silent"}} · {{t "lab.silent2"}}{{end}}{{template "lite-lcd-close"}}{{end}}{{end}}
 
 {{define "lite-guests"}}{{with .Lab}}{{if .OK}}
 <table border="0" cellspacing="0" cellpadding="3" width="100%">
 {{range .Guests}}<tr><td>{{template "lite-led" (or (and (not .Running) "err") "")}}</td><td>{{template "f"}}<tt>{{if eq .Type "qemu"}}vm{{else}}ct{{end}}{{.ID}}</tt>{{template "f-end"}}</td><td>{{template "f"}}<b>{{.Name}}</b>{{template "f-end"}}</td>
 {{if .Running}}<td><font face="Verdana,Arial,Helvetica,sans-serif" size="1">cpu {{.CPUText}}% · ram {{.MemMiB}}/{{.MaxMiB}} {{t "lab.mib"}}</font></td><td><font face="Verdana,Arial,Helvetica,sans-serif" size="1" color="#9aa0a8">{{t "lab.uptime" (uptime .Uptime)}}</font></td>{{else}}<td colspan="2"><font face="Verdana,Arial,Helvetica,sans-serif" size="1" color="#9aa0a8">{{t "lab.stopped"}}</font></td>{{end}}</tr>
 {{end}}</table>
-{{if .Others}}<font face="Verdana,Arial,Helvetica,sans-serif" size="1" color="#9aa0a8">{{t "lab.others" .Others .OthersUp}}</font>{{end}}{{end}}{{end}}{{end}}
+{{end}}{{end}}{{end}}

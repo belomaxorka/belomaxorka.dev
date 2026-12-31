@@ -1,5 +1,5 @@
-// The rack's power. Every unit with its own supply (data-power) has a cable from the PDU; a guest (data-host) is on
-// while its host is. A plug pulled out hangs (a Verlet rope) and the unit goes dark; brought back (or tapped) it boots.
+// The rack's power. Every unit with its own supply (data-power) has a cable from the PDU; a guest (data-host) needs
+// its host and its own switch. A plug pulled out hangs (a Verlet rope) and the unit goes dark; brought back it boots.
 // The UPS's button turns the rack off and on; its own cord pulled from the wall puts it on battery, which runs down by
 // the clock, even while the visitor is at another rack. The hall's breaker cuts every rack's socket. The state is the
 // visitor's (localStorage, half an hour). A dark unit is inert; rack:unit tells its insides.
@@ -10,7 +10,7 @@
   const DRAIN = 90, CHARGE = 30; // seconds to drain and to charge the battery (fast, so it shows)
   const { here, dist, motion } = Rack;
 
-  // { racks: { <rack id>: { off, unplugged, mains, charge, at } }, breaker, breakerAt }, for Rack.TOY_TTL (rack.js).
+  // { racks: { <rack id>: { off, unplugged, guestOff, mains, charge, at } }, breaker, breakerAt }, for Rack.TOY_TTL (rack.js).
   const store = Rack.toyStore('rack-power', () => ({}));
   const saved = store.get();
   const all = { racks: saved.racks || {}, breaker: saved.breaker !== false, breakerAt: saved.breakerAt || 0 };
@@ -21,6 +21,7 @@
     const r = (all.racks[id] ||= {});
     r.off = !!r.off;
     r.unplugged ||= {};
+    r.guestOff ||= {}; // switches still work on a phone, where all plugs count as in
     r.mains = r.mains !== false;
     if (typeof r.charge !== 'number') r.charge = null;
     return r;
@@ -78,6 +79,7 @@
     testTimers.forEach(clearTimeout);
     testTimers = [];
     testing = refused = false;
+    queued.forEach(clearTimeout);
     queued.clear();
     for (const r of ropes.values()) r.view?.g.remove();
     ropes.clear();
@@ -90,22 +92,36 @@
   // A unit with a supply has power while the UPS gives it and its plug is in; a guest while its host is on and done booting.
   function powered(k) {
     const h = unitBy(k)?.dataset.host;
-    if (h) return powered(h) && !queued.has(h);
+    if (h) {
+      const host = unitBy(h);
+      return !!host && !host.hasAttribute('data-offline') && powered(h) && !queued.has(h);
+    }
     return !state.off && !out(state, k) && !dead();
   }
 
-  // A dark unit and its drawer are inert: no click, hover, focus or screen reader. Typed text and drawings stay.
+  // A guest's switch sits outside its face so it can wake the module. Losing the host disables both.
   function paint(u, k, boot) {
-    const on = powered(k) && !queued.has(k);
+    const button = u.dataset.host && u.querySelector(':scope > button.pwr');
+    const panel = button ? u.querySelector(':scope > .face') : u;
+    const available = powered(k) && !queued.has(k);
+    const on = available && !(button && state.guestOff[k]);
     const box = u.nextElementSibling?.classList.contains('drawer') ? u.nextElementSibling : null;
-    const was = !u.hasAttribute('inert');
+    const was = !panel.hasAttribute('inert');
     if (on && u.classList.contains('off') && boot) {
       u.classList.add('booting');
       setTimeout(() => u.classList.remove('booting'), 700);
     }
-    if (was && !on) shutdown(u, k, box);
+    if (was && !on) shutdown(u, k, box, panel);
     u.classList.toggle('off', !on);
-    u.toggleAttribute('inert', !on);
+    panel.toggleAttribute('inert', !on);
+    if (button) {
+      if (!available && document.activeElement === button) park();
+      u.toggleAttribute('inert', !available);
+      button.hidden = false;
+      button.disabled = !available;
+      button.setAttribute('aria-pressed', String(on));
+      button.title = !available ? button.dataset.wait : on ? button.dataset.on : button.dataset.off;
+    }
     if (box) {
       box.classList.toggle('off', !on);
       box.toggleAttribute('inert', !on);
@@ -115,12 +131,23 @@
 
   // Before a unit turns inert: tell its insides (the drawing pad ends its stroke, leaves full screen), close its dialogs
   // (a modal inside an inert unit would lock the page) and move the focus out.
-  function shutdown(u, k, box) {
+  function shutdown(u, k, box, panel) {
     u.dispatchEvent(new CustomEvent('rack:unit', { bubbles: true, detail: { key: k, on: false } }));
     [u, box].forEach((n) => n?.querySelectorAll('dialog[open]').forEach((d) => d.close()));
     const f = document.activeElement;
-    if (f && f !== document.body && (u.contains(f) || box?.contains(f))) park();
+    if (f && f !== document.body && (panel.contains(f) || box?.contains(f))) park();
   }
+
+  // Only the visitor's simulation changes. A stopped guest still reports "stopped" when switched back on.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('#rack-body > [data-host] > button.pwr');
+    if (!b || b.disabled || b.hidden) return;
+    const u = b.parentElement, k = keyOf(u);
+    if (state.guestOff[k]) delete state.guestOff[k];
+    else state.guestOff[k] = true;
+    save();
+    paint(u, k, true);
+  });
 
   // Where the focus goes from a dark unit: not to a button (a space typed on would press it) but to the UPS itself,
   // which shows what is up with the power, the next Tab reaching its button. No UPS: the rack. tabindex only for now.
@@ -134,34 +161,33 @@
     t.focus({ preventScroll: true });
   }
 
-  // A host's guests follow it: dark with it at once; when it is back they start one after another, as a host starts its
-  // containers once it has booted.
+  // Only the latest boot may release a key. The host can be unplugged again while guests are
+  // starting, and htmx can replace the module before its turn.
+  const queued = new Map();
+  function queueBoot(k, delay, reset = false) {
+    clearTimeout(queued.get(k));
+    queued.set(k, setTimeout(() => {
+      queued.delete(k);
+      const cur = unitBy(k);
+      if (cur) paint(cur, k, true);
+      if (reset) guests(k, true);
+    }, delay));
+  }
+
+  // A host's guests follow it: dark with it at once, starting one after another when it returns.
   function guests(k, boot) {
     Rack.guestsOf(body(), k).forEach((g, i) => {
       const gk = keyOf(g);
-      if (!boot || !powered(k) || queued.has(k)) { paint(g, gk, false); return; }
-      queued.add(gk);
+      if (boot && powered(k) && !queued.has(k)) queueBoot(gk, motion() ? 700 + 160 * i : 0);
       paint(g, gk, false);
-      setTimeout(() => {
-        queued.delete(gk);
-        const cur = unitBy(gk);
-        if (cur) paint(cur, gk, true);
-      }, motion() ? 700 + 160 * i : 0);
     });
   }
 
-  // Boot from top to bottom, unit after unit. Until its turn a unit stays dark and cannot be pressed, even if someone
-  // else redraws it (the layout, an htmx response). Swapped by htmx: the new element boots.
-  const queued = new Set();
+  // Only units that lost their supply need a turn. A manually switched-off guest on a live
+  // host keeps its key available when the UPS changes to battery.
   function bootAll() {
     powers().forEach((u, i) => {
-      const k = keyOf(u);
-      if (u.classList.contains('off')) queued.add(k);
-      setTimeout(() => {
-        queued.delete(k);
-        const cur = u.isConnected ? u : unitBy(k);
-        if (cur) paint(cur, k, true);
-      }, motion() ? 110 * i : 0);
+      if (u.hasAttribute('inert')) queueBoot(keyOf(u), motion() ? 110 * i : 0);
     });
   }
 
@@ -439,15 +465,9 @@
   document.addEventListener('rack:reset', (e) => {
     const k = e.detail?.key, u = k && unitBy(k);
     if (!u || !powered(k) || queued.has(k)) return;
-    queued.add(k);
+    queueBoot(k, motion() ? 1600 : 300, true);
     paint(u, k, false);
     guests(k, false);
-    setTimeout(() => {
-      queued.delete(k);
-      const cur = unitBy(k);
-      if (cur) paint(cur, k, true);
-      guests(k, true);
-    }, motion() ? 1600 : 300);
   });
 
   // ---------- the hall's breaker ----------
