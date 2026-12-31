@@ -81,8 +81,26 @@
   .gal-leds { gap: 5px; }
 }
 
-/* The photo is the unit's screen: booting it shows the POST (toys.css), without a link the notice (network.css). */
-.photo.post::after { font: 400 18px/1.15 var(--f-lcd); letter-spacing: .04em; padding: 10px; background-color: var(--lcd-bg); }
+/* The boot screen and the lost-link notice fit the photo, including the small fallback without an album. */
+.srv .photo { container-type: inline-size; }
+.srv .photo.post::after, .srv:is(.unlinked, .nonet):not(.off, .posting) .photo[data-nolink]::after {
+  padding: 6cqi; font-size: clamp(13px, 13cqi, 20px); letter-spacing: .03em;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, #0001 2px 3px), var(--lcd-bg);
+  box-shadow: inset 0 0 0 2px var(--edge), inset 0 3px 10px #0007;
+}
+.srv .photo.post::after {
+  display: grid; place-content: center; padding-top: 26cqi; text-align: center; text-wrap: balance;
+  font: 400 clamp(15px, 10.5cqi, 20px)/1.2 var(--f-lcd);
+}
+.srv .photo.post::before {
+  content: ">_" / ""; position: absolute; z-index: 2; top: 18%; left: 50%; translate: -50% 0;
+  display: grid; place-items: center; width: 21cqi; height: 15cqi; border: 2px solid; border-radius: 3px;
+  color: var(--lcd); font: 600 9cqi/1 monospace; pointer-events: none;
+}
+@container (max-width: 115px) {
+  .srv .photo.post::before { display: none; }
+  .srv .photo.post::after { padding: 5cqi; font-size: 13px; overflow-wrap: anywhere; }
+}
 
 /* The asset tag sticker: a white label with a barcode, the PGP key's fingerprint printed on it. */
 .asset-tag {

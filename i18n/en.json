@@ -133,7 +133,7 @@
   "days": ["day", "days"],
   "srv.uid": "UID: find this server",
   "srv.reset": "reset (a paperclip will do)",
-  "srv.post": "post · cpu ok · mem 640k\nchecking disks…|sda ok · eth0 ok\nbooting belomaxorka…|belomaxorka.dev\nwelcome back~",
+  "srv.post": "post · cpu ok\nmem 640k\nchecking disks…|sda ok · eth0 ok\nbooting belomaxorka…|belomaxorka.dev\nwelcome back~",
   "bios.title": "belomaxorka bios setup utility",
   "bios.time": "system time",
   "bios.version": "bios version",
