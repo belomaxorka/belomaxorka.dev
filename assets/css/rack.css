@@ -25,20 +25,29 @@
 @media (max-width: 379px) { .body:has(> .plates) { --capacity: 56; } }
 /* Solid 1U blanks keep exhaust air out of the cold aisle. Each has a pressed, slightly recessed face. */
 .plates {
+  --blank: color-mix(in srgb, var(--panel) 54%, var(--void));
+  --lip: color-mix(in srgb, var(--blank) 60%, var(--panel-hi));
   flex: 1 0 0; position: relative; z-index: 1; margin-inline: calc(var(--ear) * -1);
   background:
     radial-gradient(circle 6px at calc(var(--ear) / 2) var(--mount), var(--bolt)),
     radial-gradient(circle 6px at calc(var(--ear) / 2) calc(100% - var(--mount)), var(--bolt)),
     radial-gradient(circle 6px at calc(100% - var(--ear) / 2) var(--mount), var(--bolt)),
     radial-gradient(circle 6px at calc(100% - var(--ear) / 2) calc(100% - var(--mount)), var(--bolt)),
-    linear-gradient(var(--panel-hi) 0 1px, var(--panel) 22% calc(100% - 1px), var(--edge) 0);
+    linear-gradient(var(--lip) 0 1px, var(--blank) 15% calc(100% - 1px), var(--edge) 0);
   background-position: 0 100%; background-size: 100% var(--ru); background-repeat: repeat-y;
 }
 .plates::before {
   content: ""; position: absolute; inset: 0 calc(var(--ear) + 14px);
-  background: linear-gradient(transparent 31%, var(--edge) 32%, #0001 34% 65%, var(--panel-hi) 68%, transparent 69%)
+  background: linear-gradient(transparent 31%, var(--edge) 32%, #0001 34% 65%, var(--lip) 68%, transparent 69%)
     0 100% / 100% var(--ru) repeat-y;
   mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
+}
+/* A single recessed seam below the last chassis. It takes no rack space and vanishes with the last blank. */
+.plates::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(
+    color-mix(in srgb, var(--panel-hi) 65%, var(--num)) 0 1px,
+    var(--hole) 1px 6px, #0005 6px, transparent 18px);
 }
 .rail {
   position: absolute; top: 0; bottom: 0; width: var(--rail-w);
