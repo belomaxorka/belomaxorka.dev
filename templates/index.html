@@ -10,14 +10,15 @@
     <div class="body" id="rack-body" data-nolink="{{t "net.lost"}}" data-nonet="{{t "net.nointernet"}}">
       <div class="rail l" aria-hidden="true"></div>
       <div class="rail r" aria-hidden="true"></div>
-      {{/* The "being mounted" blank goes above the UPS (it is at the bottom of every rack), and at the end without a UPS. */}}
-      {{$stubbed := false}}
+      {{/* The "being mounted" blank and the plates over the free space (.plates) go above the UPS (it is at the bottom of
+           every rack), and at the end without a UPS. */}}
+      {{$filled := false}}
       {{range .Rack.Units}}
-      {{if and $.Rack.Stub (eq . "ups")}}{{template "stub" $}}{{$stubbed = true}}{{end}}
+      {{if eq . "ups"}}{{template "fill" $}}{{$filled = true}}{{end}}
       {{unit . $}}
       {{if has (print "detail-" .)}}{{if eq . $.Open}}{{template "drawer" $}}{{else}}<div class="drawer" id="drawer-{{.}}"></div>{{end}}{{end}}
       {{end}}
-      {{if and .Rack.Stub (not $stubbed)}}{{template "stub" .}}{{end}}
+      {{if not $filled}}{{template "fill" .}}{{end}}
     </div>
     <div class="foot"></div>
   </main>
@@ -33,6 +34,8 @@
 
 {{/* The hall's light: night and day by the site's time zone, on the UPS's battery the emergency light. */}}
 {{define "light"}}{{if .UPS.OnBattery}}battery{{else if or (lt .Now.Hour 7) (ge .Now.Hour 23)}}night{{else if ge .Now.Hour 19}}evening{{else}}day{{end}}{{end}}
+
+{{define "fill"}}{{if .Rack.Stub}}{{template "stub" .}}{{end}}<div class="plates" aria-hidden="true"></div>{{end}}
 
 {{/* A rack still being mounted: blanks and a sign. */}}
 {{define "stub"}}

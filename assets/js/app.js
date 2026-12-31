@@ -371,7 +371,8 @@
 
   // ---------- unit heights in whole slots, the rail numbers ----------
   // A slot (--U, tokens.css) is half a rack unit: the units' heights go by slots, the rails count whole units from the
-  // bottom, as racks do. A pulled-out drawer takes space in the rack too: it counts as a unit.
+  // bottom, as racks do. A pulled-out drawer takes space in the rack too: it counts as a unit. The rack is --slots
+  // tall (rack.css), more only when its units do not fit; the plates (.plates) take what the units leave.
   function snap() {
     const body = Rack.body();
     if (!body) return;
@@ -386,7 +387,7 @@
     const heights = units.map(u => Math.ceil((u.offsetHeight - 1) / U));
     units.forEach((u, i) => { if (!u.classList.contains('closing')) u.style.minHeight = heights[i] * U + 'px'; });
     if (room) room.style.minHeight = '';
-    const total = heights.reduce((a, n) => a + n, 0);
+    const total = Math.max(heights.reduce((a, n) => a + n, 0), parseInt(getComputedStyle(body).getPropertyValue('--slots'), 10) || 0);
     body.querySelectorAll('.rail').forEach(rail => {
       if (rail.dataset.n === `${total}x${U}`) return;
       rail.dataset.n = `${total}x${U}`;
@@ -655,7 +656,8 @@
 
   // The rack changed height: redraw the cables. The observer runs after layout and before paint, so the cables move in
   // the same frame as the units; snap changes heights a frame later, so it does not loop. Each rack gets its own.
-  let watched = null;
+  // The rack's height is fixed while its units fit, so the plates are watched too: they give a unit the space it takes.
+  let watched = null, filler = null;
   // Laid out: the cables are in place. The cords go to net.js; power.js redraws the power cables.
   const laidout = (cords) => document.dispatchEvent(new CustomEvent('rack:laidout', { detail: { cords, loose: cords.loose || [], cards: cords.cards !== false } }));
   const ro = window.ResizeObserver ? new ResizeObserver(() => {
@@ -675,6 +677,8 @@
   function layout() {
     const body = Rack.body();
     if (ro && body && body !== watched) { if (watched) ro.unobserve(watched); ro.observe(body); watched = body; }
+    const plates = body?.querySelector(':scope > .plates') || null;
+    if (ro && plates !== filler) { if (filler) ro.unobserve(filler); if (plates) ro.observe(plates); filler = plates; }
     if (fro) {
       fields.forEach((_, t) => { if (!t.isConnected) { fro.unobserve(t); fields.delete(t); } });
       body?.querySelectorAll('textarea').forEach((t) => { if (!fields.has(t)) { fields.set(t, undefined); fro.observe(t); } });
