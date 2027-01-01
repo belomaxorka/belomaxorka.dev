@@ -117,11 +117,26 @@
   // frame: "|" between the frames, a frame starting with a new line adds to the one before, a screen with fewer frames
   // stays on its last. An htmx refresh swaps the unit meanwhile: the boot goes on on the new one.
   const FRAME = 700;
-  const posts = new Map(); // unit key → { i: frame, timers }
+  const posts = new Map(); // unit key → POST or the shelf's short power-down flash
+  // Use the page clock so replacing a live shelf doesn't restart every drive's blink cycle.
+  document.addEventListener('animationstart', (e) => {
+    if (e.animationName !== 'array-io') return;
+    const blink = e.target.getAnimations().find(a => a.animationName === e.animationName);
+    if (blink) blink.startTime = 0;
+  });
   const frames = (s) => s.split('|').reduce((a, f) => [...a, f.startsWith('\n') && a.length ? a.at(-1) + f : f], []);
   function show(k) {
-    const u = Rack.unitOf(Rack.body(), k), p = posts.get(k);
+    const u = Rack.unitOf(Rack.body(), k), state = posts.get(k);
     if (!u) return;
+    // A replacement shelf joins the lamp sweep where the old one left off. Set the offset
+    // only once per element, not on every LCD frame or when another unit refreshes.
+    const bays = u.querySelector('.array-bays');
+    if (bays) {
+      bays.classList.toggle('discharging', !!state?.cut);
+      if (!state) bays.style.removeProperty('--elapsed');
+      else if (!bays.style.getPropertyValue('--elapsed')) bays.style.setProperty('--elapsed', Math.round(performance.now() - state.start) + 'ms');
+    }
+    const p = state?.cut ? null : state;
     u.classList.toggle('posting', !!p);
     u.querySelectorAll('[data-post]').forEach((s) => {
       if (!p) { s.classList.remove('post'); delete s.dataset.frame; return; }
@@ -140,9 +155,16 @@
     const k = e.detail?.key;
     if (!k) return;
     stop(k);
-    if (!opts.logo || !e.detail.on) return;
+    if (!e.detail.on) {
+      if (e.target.matches('.array') && Rack.live(e.target) && Rack.motion() && !opts.steady) {
+        posts.set(k, { cut: true, start: performance.now(), timers: [setTimeout(() => stop(k), 300)] });
+        show(k);
+      }
+      return;
+    }
+    if (!opts.logo) return;
     const n = Math.max(3, ...[...e.target.querySelectorAll('[data-post]')].map((s) => frames(s.dataset.post).length));
-    const p = { i: 0, timers: [] };
+    const p = { i: 0, start: performance.now(), timers: [] };
     posts.set(k, p);
     for (let i = 1; i < n; i++) p.timers.push(setTimeout(() => { p.i = i; show(k); }, i * FRAME));
     p.timers.push(setTimeout(() => stop(k), n * FRAME));

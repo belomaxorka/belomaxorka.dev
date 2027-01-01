@@ -426,9 +426,8 @@
     }));
   });
 
-  // A chassis always starts and ends on a whole U. Proxmox guests are modules in one chassis:
-  // they may use half U internally, with any spare half going to its last module. Drawers slide
-  // out in front of the rack and never move the mounting points.
+  // A chassis always starts and ends on a whole U. Adjacent Proxmox guests share one chassis.
+  // Drawers slide out in front of the rack and never move the mounting points.
   function snap() {
     const body = Rack.body();
     if (!body) return;
@@ -443,16 +442,29 @@
     // Read the unrounded CSS heights before writing any. Even a fraction of a pixel left over
     // would move the seams away from the graduations and cut a plate short.
     const heights = units.map(u => parseFloat(getComputedStyle(u).height) || 0);
-    let used = 0;
+    const ru = 2 * slot, rows = [];
+    let used = 0, slots = 0, tallest = 0;
     units.forEach((u, i) => {
-      let slots = Math.ceil(heights[i] / slot);
-      const shared = u.classList.contains('ct') && u.nextElementSibling?.classList.contains('ct');
-      if (!shared) slots += (used + slots) % 2;
-      if (slots) u.style.minHeight = slots * slot + 'px';
-      used += slots;
+      if (heights[i]) {
+        rows.push(u);
+        slots += Math.ceil(heights[i] / slot);
+        tallest = Math.max(tallest, Math.ceil(heights[i]));
+      }
+      if (u.classList.contains('ct') && u.nextElementSibling?.classList.contains('ct')) return;
+      // Keep the space allocated in half units, growing the chassis only if a wrapped row needs more room.
+      const size = Math.ceil(Math.max(slots * slot, tallest * rows.length) / ru);
+      // Round the seams so the rows differ by at most one pixel and fill the chassis exactly.
+      let top = 0;
+      rows.forEach((row, j) => {
+        const bottom = Math.round(size * ru * (j + 1) / rows.length);
+        row.style.minHeight = (bottom - top) + 'px';
+        top = bottom;
+      });
+      used += size;
+      rows.length = slots = tallest = 0;
     });
     if (room) room.style.minHeight = '';
-    const total = Math.max(used / 2, capacity);
+    const total = Math.max(used, capacity);
     body.querySelectorAll('.rail').forEach(rail => {
       if (rail.dataset.n === `${total}x${slot}`) return;
       rail.dataset.n = `${total}x${slot}`;

@@ -53,6 +53,7 @@
   font: inherit; line-height: 1.1; color: var(--lcd); text-shadow: 0 0 6px color-mix(in srgb, var(--lcd) 45%, transparent);
 }
 .u .lcd.post::after { font-size: min(18px, 1em); }
+.array .lcd.post::after { display: grid; align-content: center; font-size: inherit; }
 .rtr .lcd.post::after { white-space: pre; }
 .kvm .screen.post::after { font: 400 19px/1.2 var(--f-lcd); letter-spacing: .04em; color: var(--crt-ink); text-shadow: 0 0 6px color-mix(in srgb, var(--crt-ink) 33%, transparent); }
 /* A guest's uptime: the frames grow out of its right edge (a phone: its left), in amber. */
@@ -95,7 +96,7 @@
 /* ---------- BIOS settings ---------- */
 /* Rainbow: the green LEDs shimmer ("20% cooler"). */
 @media (prefers-reduced-motion: no-preference) {
-  :root.rainbow .led:not(.off, .warn, .err, .pwr, .uid), :root.rainbow :is(.tp, .sfp-port).link .led { animation: rainbow 2.4s linear infinite !important; }
+  :root.rainbow .led:not(.off, .warn, .err, .pwr, .uid, .smart), :root.rainbow :is(.tp, .sfp-port).link .led { animation: rainbow 2.4s linear infinite !important; }
 }
 @keyframes rainbow { to { filter: hue-rotate(360deg); } }
 /* Steady light: the LEDs do not blink, neither at power-up nor from traffic (live.js sets no .tx then either). */

@@ -99,6 +99,8 @@
     return !state.off && !out(state, k) && !dead();
   }
 
+  // A fresh panel (page load or htmx) has no inert attribute yet. Applying saved power to it isn't a power cut.
+  const painted = new WeakSet();
   // A guest's switch sits outside its face so it can wake the module. Losing the host disables both.
   function paint(u, k, boot) {
     const button = u.dataset.host && u.querySelector(':scope > button.pwr');
@@ -106,7 +108,8 @@
     const available = powered(k) && !queued.has(k);
     const on = available && !(button && state.guestOff[k]);
     const box = u.nextElementSibling?.classList.contains('drawer') ? u.nextElementSibling : null;
-    const was = !panel.hasAttribute('inert');
+    const was = painted.has(panel) ? !panel.hasAttribute('inert') : on;
+    painted.add(panel);
     if (on && u.classList.contains('off') && boot) {
       u.classList.add('booting');
       setTimeout(() => u.classList.remove('booting'), 700);

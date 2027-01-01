@@ -1,20 +1,20 @@
-{{/* Five virtual trays. The green lamp follows SMART, the amber one follows measured transfers. */}}
+{{/* Five virtual trays. The left lamp follows SMART, the amber one follows measured I/O. */}}
 {{define "slot-storage"}}{{template "unit-storage" .Storage}}{{end}}
 
 {{define "unit-storage"}}
 <section class="u array" style="--h:4" id="unit-storage" aria-label="{{t "storage.label"}}" data-key="storage" data-power data-net="lan" data-feed="proxmox"
   hx-get="/fragments/storage" hx-trigger="every 30s, fresh" hx-swap="outerHTML">
-  <a class="pull" href="?open=storage" data-unit="storage" x-data="pull" @click.prevent="toggle" title="{{t "drawer.pull"}}" aria-label="{{t "drawer.pull"}}: {{t "storage.label"}}"><i></i></a>
+  <a class="pull" id="pull-storage" href="?open=storage" data-unit="storage" x-data="pull" @click.prevent="toggle" title="{{t "drawer.pull"}}" aria-label="{{t "drawer.pull"}}: {{t "storage.label"}}"><i></i></a>
   <div class="face">
     <div class="array-bays">
-      {{range .Drives}}
-      <div class="array-bay" role="group" aria-label="{{t "storage.bay" .Number}} · SMART {{t (print "storage." .Health)}} · {{.Temp}}">
+      {{range $i, $_ := .Drives}}
+      <div class="array-bay" style="--i: {{$i}}" role="group" aria-label="{{t "storage.bay" .Number}} · SMART {{t (print "storage." .Health)}} · {{.Temp}}">
         <div class="array-id"><b>{{.Number}}</b><span class="silk">{{if .NVMe}}NVMe{{else}}SATA{{end}}</span></div>
         <div class="array-grip" aria-hidden="true"></div>
         <div class="array-state">
           <span data-live="lamps">
             <span title="SMART · {{t (print "storage." .Health)}}">{{template "storage-led" .Health}}</span>
-            <i class="led {{if .Active}}warn{{else}}off{{end}}" title="{{t "storage.io"}}"></i>
+            <i class="led {{if .IOLevel}}warn{{else}}off{{end}}" data-io="{{.IOLevel}}" title="{{t "storage.io"}}"></i>
           </span>
           <b data-live="text">{{.Temp}}</b>
         </div>
@@ -23,7 +23,7 @@
     </div>
     <div class="array-panel">
       <strong class="silk">{{t "storage.name"}}</strong>
-      <div class="lcd">
+      <div class="lcd" data-post="{{t "storage.post"}}" data-nolink="{{t "net.lost"}}">
         {{if .OK}}
         <span title="{{t "storage.cpu_temp"}}">CPU <b>{{.CPUC}}</b></span>
         <span title="{{t "storage.nvme_temp"}}">NVMe <b>{{.NVMeC}}</b></span>
@@ -35,7 +35,7 @@
 </section>
 {{end}}
 
-{{define "storage-led"}}<i class="led{{if eq . "fail"}} err{{else if eq . "unknown"}} off{{end}}" aria-hidden="true"></i>{{end}}
+{{define "storage-led"}}<i class="led smart{{if eq . "fail"}} err{{else if ne . "pass"}} off{{end}}" aria-hidden="true"></i>{{end}}
 
 {{define "storage-plot"}}
   <svg class="array-trace" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
